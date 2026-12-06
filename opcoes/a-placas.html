@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Placas de corrida — Stock</title>
+<style>
+@font-face { font-family: 'Saira'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../assets/fonts/saira-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Saira XC'; font-weight: 700; src: url(../assets/fonts/saira-extra-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Saira XC'; font-weight: 400; src: url(../assets/fonts/saira-extra-condensed-400-latin.woff2) format('woff2'); }
+:root {
+  --chao: #eef0f2; --papel: #ffffff; --tinta: #111316; --tinta-2: #4a5059; --tinta-3: #6d7480; --linha: #dde0e5;
+  --trilho: #16181b; --trilho-txt: #b9bec6;
+  /* placas: uma cor, um trabalho — cada uma diz só a categoria */
+  --placa-nova: #f5c400; --placa-nova-txt: #111316;
+  --placa-usada: #ffffff; --placa-usada-txt: #111316;
+  --placa-equip: #1d4fa3; --placa-equip-txt: #ffffff;
+  --rutura: #c62f24; --rutura-bg: #fbeceb; --sobe: #177245; --desce: #b03a2e;
+  --r: 6px;
+}
+* { box-sizing: border-box; margin: 0; }
+::selection { background: var(--placa-nova); color: var(--tinta); }
+body { font: 400 14px/1.45 'Saira', system-ui, sans-serif; color: var(--tinta); background: var(--chao); font-variant-numeric: tabular-nums; }
+.app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+.trilho { background: var(--trilho); color: var(--trilho-txt); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+.marca { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; color: #fff; font-weight: 600; letter-spacing: .01em; }
+.marca .placa { font-size: 15px; height: 26px; min-width: 34px; }
+.trilho a { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: var(--r); color: inherit; text-decoration: none; font-weight: 500; }
+.trilho a:hover { background: #22262b; color: #fff; }
+.trilho a[aria-current] { background: #2a2f35; color: #fff; }
+.trilho kbd { margin-left: auto; font: 500 11px 'Saira'; color: #7c838d; border: 1px solid #343a41; border-radius: 4px; padding: 0 5px; }
+.trilho .pe { margin-top: auto; font-size: 12px; color: #7c838d; padding: 8px 10px; }
+main { padding: 18px 28px 32px; min-width: 0; }
+.topo { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.topo h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+.topo .data { color: var(--tinta-3); font-size: 13px; margin-left: 4px; }
+.pesquisa { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 380px; height: 40px; padding: 0 12px; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--r); color: var(--tinta-3); }
+.pesquisa span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pesquisa > span:first-child { flex: none; display: flex; }
+.pesquisa kbd, .btn kbd { font: 500 11px 'Saira'; border: 1px solid currentColor; opacity: .7; border-radius: 4px; padding: 0 5px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r); border: 0; font: 600 14px 'Saira'; cursor: pointer; }
+.btn-pri { background: var(--tinta); color: #fff; }
+.btn-pri:hover { background: #2a2f35; }
+.btn-sec { background: var(--papel); border: 1px solid var(--linha); color: var(--tinta); height: 32px; padding: 0 10px; font-size: 13px; }
+:focus-visible { outline: 2px solid var(--placa-equip); outline-offset: 2px; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--papel); border: 1px solid var(--linha); border-radius: var(--r); margin-bottom: 18px; }
+.kpi { padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.kpi + .kpi { border-left: 1px solid var(--linha); }
+.kpi .rot { color: var(--tinta-2); font-size: 13px; }
+.kpi .val { font: 700 32px/1.05 'Saira XC'; letter-spacing: .01em; grid-column: 1; }
+.kpi .sub { color: var(--tinta-3); font-size: 12px; grid-column: 1 / -1; }
+.kpi .spark { grid-row: 1 / 3; grid-column: 2; align-self: end; stroke: var(--tinta-3); stroke-width: 1.5; fill: var(--tinta); }
+.delta { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+.delta.up { color: var(--sobe); } .delta.down { color: var(--desce); }
+
+.grelha { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+.bloco { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--r); min-width: 0; }
+.bloco header { display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px; }
+.bloco h2 { font-size: 15px; font-weight: 650; }
+.bloco header .nota { color: var(--tinta-3); font-size: 12px; }
+.bloco header .acoes { margin-left: auto; display: flex; gap: 4px; }
+.seg { display: inline-flex; background: var(--chao); border-radius: 5px; padding: 2px; }
+.seg button { border: 0; background: none; font: 500 12px 'Saira'; padding: 3px 9px; border-radius: 4px; color: var(--tinta-2); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--papel); color: var(--tinta); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+/* A assinatura: a classificação lê-se como placas de corrida */
+.placa { display: inline-grid; place-items: center; min-width: 40px; height: 30px; padding: 0 6px; border-radius: 5px 5px 9px 9px; font: 700 22px/1 'Saira XC'; letter-spacing: .02em; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.18); }
+.placa.nova { background: var(--placa-nova); color: var(--placa-nova-txt); }
+.placa.usada { background: var(--placa-usada); color: var(--placa-usada-txt); box-shadow: inset 0 0 0 1.5px #8d939c; }
+.placa.equip { background: var(--placa-equip); color: var(--placa-equip-txt); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; font-size: 12px; color: var(--tinta-3); padding: 6px 18px; border-bottom: 1px solid var(--linha); }
+td { padding: 8px 18px; border-bottom: 1px solid #eef0f2; vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; }
+td.num { font: 600 15px 'Saira'; }
+.nome b { font-weight: 600; display: block; }
+.nome small { color: var(--tinta-3); font-size: 12px; }
+.lado { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.rut li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 9px 18px; border-top: 1px solid #eef0f2; list-style: none; }
+.rut ul { padding: 0; }
+.conta { font: 700 24px/1 'Saira XC'; text-align: right; min-width: 52px; }
+.conta small { font: 400 12px 'Saira'; color: var(--tinta-3); }
+.conta.zero { color: var(--rutura); }
+.ic-al { color: var(--rutura); }
+.legenda { display: flex; gap: 14px; padding: 0 18px 14px; font-size: 12px; color: var(--tinta-2); align-items: center; }
+.legenda .placa { height: 14px; min-width: 20px; font-size: 11px; border-radius: 2px 2px 4px 4px; }
+.graf { width: 100%; height: auto; display: block; padding: 4px 18px 14px; }
+.g-grelha { stroke: #eceef1; } .g-eixo { font: 500 10px 'Saira'; fill: var(--tinta-3); }
+.g-barra { fill: #c9cdd3; } .g-alta { fill: #7d848e; } .g-atual { fill: var(--tinta); }
+.g-ant { stroke: var(--placa-equip); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.parado-tot { display: flex; gap: 24px; padding: 0 18px 10px; }
+.parado-tot .val { font: 700 28px/1 'Saira XC'; }
+.parado-tot .rot { font-size: 12px; color: var(--tinta-3); }
+.dias { font: 700 18px 'Saira XC'; }
+.sem { padding: 2px 18px 16px; display: grid; gap: 7px; }
+.sem-l { display: grid; grid-template-columns: 34px 1fr 76px; align-items: center; gap: 10px; font-size: 13px; color: var(--tinta-2); }
+.sem-b { height: 10px; background: var(--chao); border-radius: 2px; overflow: hidden; }
+.sem-b i { display: block; height: 100%; background: #7d848e; border-radius: 2px; }
+.sem-l:nth-child(6) .sem-b i { background: var(--tinta); }
+.sem-v { text-align: right; font-weight: 600; color: var(--tinta); }
+.baixo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; margin-top: 18px; }
+
+.foto { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: #d9dde2; display: block; }
+.com-foto { display: flex; align-items: center; gap: 12px; }
+.logo-img { height: 28px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="trilho" aria-label="Principal" id="trilho"></nav>
+  <main>
+    <div class="topo">
+      <h1>Painel</h1><span class="data" id="data"></span>
+      <label class="pesquisa"><span id="ip"></span><span>Procurar artigo, referência ou código</span><kbd>/</kbd></label>
+      <button class="btn btn-pri" id="nova"></button>
+    </div>
+    <section class="kpis" id="kpis" aria-label="Resumo"></section>
+    <div class="grelha">
+      <section class="bloco">
+        <header><h2>Mais vendidos</h2><span class="nota">últimos 30 dias</span>
+          <div class="acoes"><div class="seg" role="group" aria-label="Medir por"><button aria-pressed="true">Unidades</button><button aria-pressed="false">Faturação</button></div></div></header>
+        <div class="legenda"><span class="placa nova"></span>Mota nova<span class="placa usada"></span>Mota usada<span class="placa equip"></span>Equipamento</div>
+        <table><thead><tr><th style="width:64px">Pos.</th><th>Artigo</th><th class="num">Un.</th><th class="num">Faturação</th><th class="num">vs. mês ant.</th></tr></thead><tbody id="topo"></tbody></table>
+      </section>
+      <div class="lado">
+        <section class="bloco rut">
+          <header><span class="ic-al" id="ial"></span><h2>Abaixo do mínimo</h2><span class="nota" id="nrut"></span><div class="acoes"><button class="btn btn-sec">Encomendar tudo</button></div></header>
+          <ul id="rut"></ul>
+        </section>
+        <section class="bloco"><header><h2>Por dia da semana</h2><span class="nota">média diária, últimos 90 dias</span></header><div id="gsem"></div></section>
+      </div>
+    </div>
+    <div class="baixo">
+      <section class="bloco"><header><h2>Vendas por mês</h2><span class="nota">barras: últimos 12 meses · tracejado: ano anterior</span></header><div id="graf"></div></section>
+      <section class="bloco"><header><h2>Stock parado</h2><span class="nota">sem vendas há mais de 90 dias</span></header>
+        <div class="parado-tot" id="ptot"></div>
+        <table><tbody id="parado"></tbody></table>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="dados.js"></script>
+<script>
+const D = DEMO;
+trilho.innerHTML = `<div class="marca">${logo('<span class="placa nova">IF</span>IF Motor')}<span style="color:#7c838d;font-weight:500">Stock</span></div>` + NAV.map(([k, t, kb], i) => `<a href="#" ${i === 0 ? 'aria-current="page"' : ''}>${ic(k, 18)}${t}${kb ? `<kbd>${kb}</kbd>` : ''}</a>`).join('') + `<a href="#">${ic('def', 18)}Definições</a><div class="pe">${D.loja}</div>`;
+data.textContent = D.hoje; ip.innerHTML = ic('procurar'); ial.innerHTML = ic('alerta', 18);
+nova.innerHTML = `${ic('mais')}Nova venda<kbd>V</kbd>`;
+kpis.innerHTML = D.kpis.map(k => `<div class="kpi"><span class="rot">${k.rotulo}</span><span class="val">${eur(k.valor)}</span>${spark(k.serie)}<span class="sub">${k.delta != null ? `<span class="delta ${k.delta >= 0 ? 'up' : 'down'}">${ic(k.delta >= 0 ? 'sobe' : 'desce', 12)}${Math.abs(k.delta)}%</span> · ` : ''}${k.unid}</span></div>`).join('');
+topo.innerHTML = D.topo.map(t => `<tr><td><span class="placa ${t.cat}">${t.n}</span></td><td class="nome"><div class="com-foto">${foto(t.nome)}<div><b>${t.nome}</b><small>${t.det}</small></div></div></td><td class="num">${t.un}</td><td class="num">${eur(t.eur)}</td><td class="num">${t.tend ? `<span class="delta ${t.tend > 0 ? 'up' : 'down'}">${t.tend > 0 ? '▲' : '▼'} ${Math.abs(t.tend)}</span>` : '<span class="delta" style="color:var(--tinta-3)">=</span>'}</td></tr>`).join('');
+nrut.textContent = `${D.ruturas.length} variantes`;
+rut.innerHTML = D.ruturas.map(r => `<li><div class="nome com-foto">${foto(r.nome)}<div><b>${r.nome}</b><small>${r.var} · mín. ${r.min}</small></div></div><div class="conta ${r.tem === 0 ? 'zero' : ''}">${r.tem}<small> un.</small></div><button class="btn btn-sec">${ic('receber', 14)}Encomendar</button></li>`).join('');
+graf.innerHTML = graficoMeses(560, 150); gsem.innerHTML = graficoSemana();
+ptot.innerHTML = `<div><div class="val">${eur(D.parado.valor)}</div><div class="rot">imobilizado</div></div><div><div class="val">${D.parado.artigos}</div><div class="rot">artigos</div></div>`;
+parado.innerHTML = D.parado.linhas.map(p => `<tr><td class="nome"><div class="com-foto">${foto(p.nome)}<div><b>${p.nome}</b><small>${p.var} · ${p.un} un.</small></div></div></td><td class="num"><span class="dias">${p.dias}</span> <small style="color:var(--tinta-3)">dias</small></td><td class="num">${eur(p.eur)}</td></tr>`).join('');
+</script>
+</body>
+</html>

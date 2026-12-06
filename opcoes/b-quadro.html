@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Quadro de oficina — Stock</title>
+<style>
+@font-face { font-family: 'Archivo'; font-weight: 100 900; font-display: swap; src: url(../assets/fonts/archivo-latin.woff2) format('woff2'); }
+:root {
+  --chao: #e4e9ed; --painel: #f7f9fa; --tinta: #18232d; --tinta-2: #44525e; --tinta-3: #66737f; --linha: #ccd4db;
+  --barra: #233140; --barra-txt: #c8d2db;
+  --sombra: #233140;           /* a silhueta pintada no quadro: há stock */
+  --falta: #d9541e; --falta-bg: #fdf0ea;   /* contorno vazio: falta */
+  --baixo: #b7791f;
+  --furo: #c5ced6;
+  --sobe: #1f7a4d; --desce: #b6402c; --r: 4px;
+}
+* { box-sizing: border-box; margin: 0; }
+::selection { background: var(--tinta); color: #fff; }
+body { font: 400 14px/1.45 'Archivo', system-ui, sans-serif; color: var(--tinta); background: var(--chao); font-variant-numeric: tabular-nums; }
+.barra { background: var(--barra); color: var(--barra-txt); display: flex; align-items: center; gap: 4px; padding: 0 24px; height: 56px; }
+.marca { color: #fff; font-weight: 700; font-stretch: 112%; letter-spacing: .02em; margin-right: 20px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; font-size: 15px; }
+.marca i { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 3px; display: inline-block; background: radial-gradient(circle, #fff 1.5px, transparent 2px) 0 0 / 6px 6px; }
+.barra a { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 14px; color: inherit; text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; }
+.barra a:hover { color: #fff; }
+.barra a[aria-current] { color: #fff; border-bottom-color: #fff; }
+.pesquisa { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 340px; height: 36px; padding: 0 12px; background: #2f4053; border-radius: var(--r); color: #9fb0bf; }
+.pesquisa span { flex: 1; white-space: nowrap; }
+kbd { font: 500 11px 'Archivo'; border: 1px solid currentColor; opacity: .7; border-radius: 3px; padding: 0 5px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: var(--r); border: 0; font: 600 14px 'Archivo'; cursor: pointer; white-space: nowrap; }
+.btn-pri { background: #fff; color: var(--tinta); margin-left: 10px; }
+.btn-sec { background: var(--painel); border: 1px solid var(--linha); color: var(--tinta); height: 30px; padding: 0 10px; font-size: 13px; }
+:focus-visible { outline: 2px solid var(--falta); outline-offset: 2px; }
+main { padding: 22px 24px 32px; max-width: 1440px; }
+.cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.cab h1 { font-size: 24px; font-weight: 700; font-stretch: 112%; }
+.cab .data { color: var(--tinta-3); }
+.kpis { margin-left: auto; display: flex; gap: 28px; }
+.kpi { text-align: right; }
+.kpi .rot { font-size: 12px; color: var(--tinta-3); }
+.kpi .val { font-size: 20px; font-weight: 700; font-stretch: 105%; }
+.kpi .delta { font-size: 12px; margin-left: 4px; }
+.delta.up { color: var(--sobe); } .delta.down { color: var(--desce); }
+
+.cima { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 16px; }
+.bloco { background: var(--painel); border: 1px solid var(--linha); border-radius: var(--r); min-width: 0; }
+.bloco header { display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px; }
+.bloco h2 { font-size: 15px; font-weight: 700; font-stretch: 108%; }
+.nota { color: var(--tinta-3); font-size: 12px; }
+.acoes { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+/* A assinatura: o quadro de ferramentas. Cada tamanho tem o seu lugar;
+   quando falta, fica só o contorno pintado. */
+.quadro { margin: 0 18px 16px; padding: 14px 16px 6px; border-radius: 3px; background-color: #eef2f5; background-image: radial-gradient(circle, var(--furo) 1.6px, transparent 2.2px); background-size: 16px 16px; background-position: 8px 8px; border: 1px solid var(--linha); }
+.linha-q { display: grid; grid-template-columns: 290px 1fr; align-items: center; gap: 14px; padding: 8px 0; }
+.linha-q + .linha-q { border-top: 1px dashed var(--furo); }
+.linha-q .nome b { display: block; font-weight: 600; }
+.linha-q .nome small { color: var(--tinta-3); font-size: 12px; }
+.slots { display: flex; gap: 8px; }
+.slot { width: 58px; height: 52px; border-radius: 6px 6px 12px 12px; display: grid; place-items: center; align-content: center; gap: 0; background: var(--sombra); color: #fff; }
+.slot .t { font-size: 11px; font-weight: 600; opacity: .75; }
+.slot .q { font-size: 19px; font-weight: 700; line-height: 1; }
+.slot.pouco { background: #fff; color: var(--baixo); box-shadow: inset 0 0 0 2px var(--baixo); }
+.slot.pouco .t { color: var(--tinta-2); opacity: 1; }
+.slot.vazio { background: var(--falta-bg); color: var(--falta); box-shadow: none; border: 2px dashed var(--falta); }
+.slot.vazio .t { opacity: 1; }
+.leg { display: flex; gap: 16px; font-size: 12px; color: var(--tinta-2); align-items: center; }
+.leg i { display: inline-block; width: 14px; height: 12px; border-radius: 2px 2px 4px 4px; margin-right: 6px; vertical-align: -1px; }
+
+.rut ul { padding: 0; }
+.rut li { list-style: none; display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--linha); }
+.nome b { font-weight: 600; display: block; }
+.nome small { color: var(--tinta-3); font-size: 12px; }
+.cnt { font-weight: 700; font-size: 18px; text-align: right; }
+.cnt.zero { color: var(--falta); }
+.cnt small { font-weight: 400; font-size: 12px; color: var(--tinta-3); }
+.al { color: var(--falta); display: flex; }
+
+.baixo { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 16px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; font-size: 12px; color: var(--tinta-3); padding: 6px 18px; border-bottom: 1px solid var(--linha); }
+td { padding: 8px 18px; border-bottom: 1px solid #e4e9ed; }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; } td.num { font-weight: 600; }
+.pos { color: var(--tinta-3); font-weight: 600; width: 28px; padding-right: 0; }
+.graf { width: 100%; display: block; padding: 4px 18px 14px; }
+.g-grelha { stroke: #dfe5ea; } .g-eixo { font: 500 10px 'Archivo'; fill: var(--tinta-3); }
+.g-barra { fill: #b9c4ce; } .g-alta { fill: #5d6f80; } .g-atual { fill: var(--tinta); }
+.g-ant { stroke: var(--falta); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.sem { padding: 2px 18px 16px; display: grid; gap: 7px; }
+.sem-l { display: grid; grid-template-columns: 34px 1fr 76px; align-items: center; gap: 10px; font-size: 13px; color: var(--tinta-2); }
+.sem-b { height: 10px; background: #e4e9ed; border-radius: 2px; overflow: hidden; }
+.sem-b i { display: block; height: 100%; background: #5d6f80; }
+.sem-l:nth-child(6) .sem-b i { background: var(--tinta); }
+.sem-v { text-align: right; font-weight: 600; color: var(--tinta); }
+.ptot { padding: 0 18px 8px; display: flex; gap: 22px; }
+.ptot b { font-size: 22px; font-weight: 700; display: block; }
+.ptot span { font-size: 12px; color: var(--tinta-3); }
+
+.foto { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: #d9dde2; display: block; }
+.com-foto { display: flex; align-items: center; gap: 12px; }
+.logo-img { height: 28px; }
+.foto-g { width: 60px; height: 60px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<nav class="barra" aria-label="Principal" id="barra"></nav>
+<main>
+  <div class="cab"><h1>Painel</h1><span class="data" id="data"></span><div class="kpis" id="kpis"></div></div>
+  <div class="cima">
+    <section class="bloco">
+      <header><h2>Quadro de tamanhos</h2><span class="nota">os mais vendidos, variante a variante</span>
+        <div class="acoes leg"><span><i style="background:var(--sombra)"></i>Em stock</span><span><i style="box-shadow:inset 0 0 0 2px var(--baixo)"></i>Pouco</span><span><i style="border:2px dashed var(--falta)"></i>Falta</span></div></header>
+      <div class="quadro" id="quadro"></div>
+    </section>
+    <section class="bloco rut">
+      <header><span class="al" id="al"></span><h2>Para encomendar</h2><span class="nota" id="nrut"></span><div class="acoes"><button class="btn btn-sec">Encomendar tudo</button></div></header>
+      <ul id="rut"></ul>
+    </section>
+  </div>
+  <div class="baixo">
+    <section class="bloco"><header><h2>Mais vendidos</h2><span class="nota">30 dias</span></header>
+      <table><thead><tr><th></th><th>Artigo</th><th class="num">Un.</th><th class="num">Faturação</th></tr></thead><tbody id="topo"></tbody></table></section>
+    <section class="bloco"><header><h2>Vendas por mês</h2><span class="nota">tracejado: ano anterior</span></header><div id="graf"></div>
+      <header style="padding-top:0"><h2>Por dia da semana</h2></header><div id="gsem"></div></section>
+    <section class="bloco"><header><h2>Stock parado</h2><span class="nota">&gt; 90 dias sem venda</span></header><div class="ptot" id="ptot"></div><table><tbody id="parado"></tbody></table></section>
+  </div>
+</main>
+<script src="dados.js"></script>
+<script>
+const D = DEMO;
+barra.innerHTML = `<span class="marca">${logo('<i></i>IF Motor')}<span style="opacity:.6;font-weight:500">Stock</span></span>` + NAV.map(([k, t], i) => `<a href="#" ${i === 0 ? 'aria-current="page"' : ''}>${ic(k)}${t}</a>`).join('') + `<label class="pesquisa">${ic('procurar')}<span>Procurar ou ler código</span><kbd>/</kbd></label><button class="btn btn-pri">${ic('mais')}Nova venda</button>`;
+data.textContent = D.hoje; al.innerHTML = ic('alerta', 18);
+kpis.innerHTML = D.kpis.map(k => `<div class="kpi"><div class="rot">${k.rotulo}</div><div class="val">${eur(k.valor)}${k.delta != null ? `<span class="delta ${k.delta >= 0 ? 'up' : 'down'}">${k.delta >= 0 ? '+' : '−'}${Math.abs(k.delta)}%</span>` : ''}</div></div>`).join('');
+quadro.innerHTML = D.quadro.map(q => `<div class="linha-q"><div class="nome com-foto">${foto(q.nome, 'foto foto-g')}<div><b>${q.nome}</b><small>${q.cor}</small></div></div><div class="slots">${q.tam.map(([t, n]) => `<div class="slot ${n === 0 ? 'vazio' : n === 1 ? 'pouco' : ''}" title="${t}: ${n} un."><span class="t">${t}</span><span class="q">${n}</span></div>`).join('')}</div></div>`).join('');
+nrut.textContent = `${D.ruturas.length} variantes abaixo do mínimo`;
+rut.innerHTML = D.ruturas.map(r => `<li><div class="nome com-foto">${foto(r.nome)}<div><b>${r.nome}</b><small>${r.var} · mín. ${r.min}</small></div></div><div class="cnt ${r.tem === 0 ? 'zero' : ''}">${r.tem}<small> un.</small></div><button class="btn btn-sec">Encomendar</button></li>`).join('');
+topo.innerHTML = D.topo.map(t => `<tr><td class="pos">${t.n}</td><td class="nome"><div class="com-foto">${foto(t.nome)}<div><b>${t.nome}</b><small>${t.det}</small></div></div></td><td class="num">${t.un}</td><td class="num">${eur(t.eur)}</td></tr>`).join('');
+graf.innerHTML = graficoMeses(420, 140); gsem.innerHTML = graficoSemana();
+ptot.innerHTML = `<div><b>${eur(D.parado.valor)}</b><span>imobilizado</span></div><div><b>${D.parado.artigos}</b><span>artigos</span></div>`;
+parado.innerHTML = D.parado.linhas.map(p => `<tr><td class="nome"><div class="com-foto">${foto(p.nome)}<div><b>${p.nome}</b><small>${p.var} · ${p.dias} dias</small></div></div></td><td class="num">${eur(p.eur)}</td></tr>`).join('');
+</script>
+</body>
+</html>
