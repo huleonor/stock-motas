@@ -183,7 +183,6 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
   const total = stockTotal(a);
   const falta = emFalta(a);
   const mota = a.tipo !== 'equip';
-  const I = ICONE_CATEGORIA[mota ? 'Motas' : a.categoria] ?? ICONE_CATEGORIA.Tudo;
   return (
     <motion.button type="button" onClick={onClick} aria-pressed={aberto}
       whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.18, ease: CURVA }}
@@ -191,9 +190,6 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
         aberto ? 'bg-fundo ring-2 ring-tinta' : 'hover:bg-fundo hover:shadow-[0_10px_24px_-14px_rgb(27_26_24/0.35)]')}>
       <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-fundo-2">
         <img src={a.foto} alt="" className={cx('size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.05]', total === 0 && 'opacity-50 grayscale')} />
-        <span className="absolute start-2 top-2 grid size-8 place-items-center rounded-full bg-papel/90 text-tinta-2 shadow-sm backdrop-blur-sm">
-          <I size={17} />
-        </span>
       </span>
       <span className="flex flex-col gap-0.5 px-1 pb-1">
         <span className="flex items-baseline gap-1.5">

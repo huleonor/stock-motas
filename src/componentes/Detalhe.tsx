@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiCloseLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
+import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiCloseLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
 import { eur, ruturas, stockTotal } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
@@ -78,6 +78,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   const [varId, setVarId] = useState<string | undefined>(varianteInicial ?? unica);
   const [acao, setAcao] = useState<Acao>(acaoInicial ?? 'venda');
   const [qtd, setQtd] = useState(1);
+  const [verMovs, setVerMovs] = useState(false);
   const [feito, setFeito] = useState(0); // cada registo faz o tamanho e o número reagirem
   const v = a.variantes.find((x) => x.id === varId);
   const mota = a.tipo !== 'equip';
@@ -104,11 +105,11 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   return (
     <div className="flex flex-col">
       <header className="flex items-start gap-4 px-6 pt-6">
-        <Foto artigo={a} tamanho={72} className="rounded-lg" />
+        <Foto artigo={a} tamanho={136} className="rounded-xl" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl leading-tight font-semibold tracking-[-0.01em]">{nomeCompleto(a)}</h2>
+          <h2 className="pt-1 text-xl leading-tight font-semibold tracking-[-0.01em]">{nomeCompleto(a)}</h2>
           <p className="text-tinta-2">{a.tipo === 'equip' ? `${a.categoria} · ${a.detalhe}` : a.detalhe}</p>
-          <p className="mt-1.5 flex items-baseline gap-1.5">
+          <p className="mt-3 flex items-baseline gap-1.5">
             <NumeroStock valor={stockTotal(a)} className={cx('text-3xl leading-none font-semibold tracking-[-0.02em]', stockTotal(a) === 0 && 'text-falta')} />
             <span className="text-tinta-2">em stock</span>
           </p>
@@ -121,31 +122,34 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
       <section className="px-6 pt-6">
         <h3 className="mb-2 font-semibold">{mota ? 'Unidades' : 'Tamanhos'}</h3>
         <ul className={cx('grid gap-2', mota ? 'grid-cols-1' : 'grid-cols-3')}>
-          {a.variantes.map((x) => {
+          {a.variantes.map((x, i) => {
             const { tam: t, resto } = partes(x);
             const sel = x.id === varId;
             return (
-              <li key={x.id}>
+              <li key={x.id} className="group/l relative">
                 <motion.button type="button" aria-pressed={sel} onClick={() => setVarId(x.id)}
-                  whileTap={{ scale: 0.96 }}
+                  aria-label={`${t}: ${x.stock} em stock, mínimo ${x.minimo}`}
+                  whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}
                   animate={sel && feito ? { scale: [1, 1.05, 1] } : { scale: 1 }}
                   transition={{ duration: 0.32, ease: CURVA }}
                   key={sel ? `s${feito}` : 'n'}
-                  className={cx('relative flex w-full flex-col items-start overflow-hidden rounded-lg border bg-papel px-3 py-2.5 text-start transition-[border-color,box-shadow] duration-150',
-                    sel ? 'border-tinta ring-1 ring-tinta' : 'border-linha-forte hover:border-tinta-3')}>
+                  className={cx('group/t relative flex w-full flex-col items-start rounded-lg border px-3 py-2.5 text-start transition-[border-color,box-shadow,background-color] duration-150',
+                    sel ? 'border-tinta bg-papel ring-1 ring-tinta' : 'border-linha-forte bg-papel hover:border-tinta hover:bg-fundo-2/60 hover:shadow-[0_6px_16px_-10px_rgb(27_26_24/0.4)]')}>
                   {sel && feito > 0 && (
                     <motion.span aria-hidden initial={{ opacity: 0.55 }} animate={{ opacity: 0 }} transition={{ duration: 0.7, ease: CURVA }}
-                      className={cx('pointer-events-none absolute inset-0', acao === 'venda' ? 'bg-fundo-2' : 'bg-[#dff1e5]')} />
+                      className={cx('pointer-events-none absolute inset-0 rounded-[inherit]', acao === 'venda' ? 'bg-fundo-2' : 'bg-[#dff1e5]')} />
                   )}
                   <span className="flex w-full items-baseline justify-between gap-2">
                     <span className={cx('truncate font-semibold', !mota && 'text-lg')}>{t}</span>
                     <NumeroStock valor={x.stock} className={cx('text-lg font-semibold', x.stock === 0 ? 'text-falta' : x.stock < x.minimo ? 'text-pouco' : '')} />
                   </span>
                   {mota && resto && <span className="text-sm text-tinta-2">{resto}</span>}
-                  <span className={cx('text-sm', x.stock === 0 ? 'text-falta' : x.stock < x.minimo ? 'text-pouco' : 'text-tinta-3')}>
-                    {x.stock === 0 ? 'esgotado' : `mín. ${x.minimo}`}
-                  </span>
                 </motion.button>
+                <span role="tooltip" className={cx('pointer-events-none absolute bottom-full z-10 mb-1.5 translate-y-1 rounded-md bg-tinta px-2 py-1 text-[13px] whitespace-nowrap text-papel opacity-0 shadow-md transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.2,0,0,1)]',
+                  mota || i % 3 === 0 ? 'start-0' : i % 3 === 2 ? 'end-0' : 'start-1/2 -translate-x-1/2',
+                  'group-hover/l:translate-y-0 group-hover/l:opacity-100 group-has-[:focus-visible]/l:translate-y-0 group-has-[:focus-visible]/l:opacity-100')}>
+                  {x.stock === 0 ? 'Esgotado · ' : x.stock < x.minimo ? 'Abaixo do mínimo · ' : ''}mín. {x.minimo}
+                </span>
               </li>
             );
           })}
@@ -182,23 +186,35 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
       {v && <Corrigir key={v.id} a={a} v={v} avisar={avisar} />}
 
       <section className="px-6 pt-6">
-        <h3 className="mb-2 flex items-center gap-2 font-semibold"><RiHistoryLine aria-hidden className="size-[18px] text-tinta-3" />Últimos movimentos</h3>
-        {movs.length === 0 ? <p className="text-tinta-2">Ainda sem movimentos.</p> : (
-          <ul className="divide-y divide-linha border-y border-linha">
-            {movs.map((m) => {
-              const [nome, I] = TIPO_MOV[m.tipo];
-              return (
-              <motion.li key={m.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: CURVA }}
-                className="flex items-center gap-3 py-2 text-[14px]">
-                <span className="num w-16 text-tinta-2">{new Date(m.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}</span>
-                <span className="flex w-28 items-center gap-1.5"><I aria-hidden className={cx('size-4', m.qtd > 0 ? 'text-entrou' : 'text-tinta-3')} />{nome}</span>
-                <span className="min-w-0 flex-1 truncate text-tinta-2">{partes(a.variantes.find((x) => x.id === m.varianteId) ?? a.variantes[0]).tam}</span>
-                <span className={cx('num font-medium', m.qtd > 0 && 'text-entrou')}>{m.qtd > 0 ? `+${m.qtd}` : m.qtd}</span>
-              </motion.li>
-              );
-            })}
-          </ul>
-        )}
+        <button type="button" aria-expanded={verMovs} onClick={() => setVerMovs((x) => !x)}
+          className="group -mx-2 flex h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 font-semibold transition-colors hover:bg-fundo-2">
+          <RiHistoryLine aria-hidden className="size-[18px] text-tinta-3" />Últimos movimentos
+          <span className="num text-sm font-normal text-tinta-3">{movs.length}</span>
+          <RiArrowDownSLine aria-hidden className={cx('ms-auto size-5 text-tinta-3 transition-transform duration-200 group-hover:text-tinta', verMovs && 'rotate-180')} />
+        </button>
+        <AnimatePresence initial={false}>
+          {verMovs && (
+            <motion.div key="movs" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.24, ease: CURVA }} className="overflow-hidden">
+              {movs.length === 0 ? <p className="pt-1 text-tinta-2">Ainda sem movimentos.</p> : (
+                <ul className="mt-1 divide-y divide-linha border-y border-linha">
+                  {movs.map((m) => {
+                    const [nome, I] = TIPO_MOV[m.tipo];
+                    return (
+                    <motion.li key={m.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: CURVA }}
+                      className="flex items-center gap-3 py-2 text-[14px]">
+                      <span className="num w-16 text-tinta-2">{new Date(m.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}</span>
+                      <span className="flex w-28 items-center gap-1.5"><I aria-hidden className={cx('size-4', m.qtd > 0 ? 'text-entrou' : 'text-tinta-3')} />{nome}</span>
+                      <span className="min-w-0 flex-1 truncate text-tinta-2">{partes(a.variantes.find((x) => x.id === m.varianteId) ?? a.variantes[0]).tam}</span>
+                      <span className={cx('num font-medium', m.qtd > 0 && 'text-entrou')}>{m.qtd > 0 ? `+${m.qtd}` : m.qtd}</span>
+                    </motion.li>
+                    );
+                  })}
+                </ul>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
       <p className="flex items-start gap-1.5 px-6 pt-4 pb-8 text-sm text-tinta-3"><RiPriceTag3Line aria-hidden className="mt-0.5 size-4 shrink-0" /><span>Preço {eur(a.preco)} · custo {eur(a.custo)} · {a.fornecedor}. Foto de demonstração.</span></p>
     </div>
