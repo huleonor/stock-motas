@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { eur, type Mes } from '@/dados/motor';
 
 /** Vendas por mês: barra escura deste ano, cinzenta clara do ano anterior. SVG próprio. */
@@ -17,8 +18,13 @@ export function Barras({ meses }: { meses: Mes[] }) {
           return (
             <g key={i}>
               <title>{`${m.rotulo}: ${eur(m.atual)} (ano anterior ${eur(m.anterior)})`}</title>
-              <rect x={cx - larg - 1} y={y(m.anterior)} width={larg} height={base - y(m.anterior)} rx={2} fill="var(--color-linha-forte)" />
-              <rect x={cx + 1} y={y(m.atual)} width={larg} height={base - y(m.atual)} rx={2} fill="var(--color-tinta)" />
+              <motion.rect x={cx - larg - 1} y={y(m.anterior)} width={larg} height={base - y(m.anterior)} rx={2} fill="var(--color-linha-forte)"
+                style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }}
+                transition={{ duration: 0.5, ease: [0.2, 0, 0, 1], delay: 0.25 + i * 0.035 }} />
+              <motion.rect x={cx + 1} y={y(m.atual)} width={larg} height={base - y(m.atual)} rx={2} fill="var(--color-tinta)"
+                style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }}
+                transition={{ duration: 0.5, ease: [0.2, 0, 0, 1], delay: 0.3 + i * 0.035 }}
+                whileHover={{ opacity: 0.75 }} />
               <text x={cx} y={H - 8} textAnchor="middle" fontSize={14} fill={i === meses.length - 1 ? 'var(--color-tinta)' : 'var(--color-tinta-3)'} fontWeight={i === meses.length - 1 ? 600 : 400}>{m.rotulo}</text>
               {i === melhor && <text x={cx + 1 + larg / 2} y={y(m.atual) - 6} textAnchor="middle" fontSize={13} fill="var(--color-tinta-2)">{`${Math.round(m.atual / 1000)} mil €`}</text>}
             </g>

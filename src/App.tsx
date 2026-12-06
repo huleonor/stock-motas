@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
+import { RiBarChartBoxLine, RiRefreshLine, RiStackLine } from '@remixicon/react';
 import { ECRAS, EstadoProvider, useRota, useStock } from '@/estado';
 import { cx, Aviso } from '@/componentes/ui';
 import { Stock } from '@/ecras/Stock';
@@ -33,23 +35,25 @@ function Conteudo() {
             return (
               <a key={e.id} href={`#${e.id}`} aria-current={ativo ? 'page' : undefined}
                 onClick={(ev) => { ev.preventDefault(); ir(e.id); }}
-                className={cx('relative flex h-full items-center px-4 text-[16px] font-medium transition-colors',
-                  ativo ? 'text-tinta after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-tinta' : 'text-tinta-2 hover:text-tinta')}>
+                className={cx('relative flex h-full items-center gap-2 px-4 text-[16px] font-medium transition-colors',
+                  ativo ? 'text-tinta' : 'text-tinta-2 hover:text-tinta')}>
+                {e.id === 'stock' ? <RiStackLine aria-hidden className="size-[18px]" /> : <RiBarChartBoxLine aria-hidden className="size-[18px]" />}
                 {e.nome}
+                {ativo && <motion.span layoutId="separador" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-tinta" transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }} />}
               </a>
             );
           })}
         </nav>
         <span className="ms-auto flex items-center gap-1 text-sm text-tinta-3">
           Dados de demonstração
-          <button type="button" onClick={() => { repor(); setAviso('Dados de demonstração repostos'); }} className="h-9 rounded-md px-2 underline underline-offset-4 hover:text-tinta">Repor</button>
+          <button type="button" onClick={() => { repor(); setAviso('Dados de demonstração repostos'); }} className="group inline-flex h-9 items-center gap-1 rounded-md px-2 underline underline-offset-4 hover:text-tinta"><RiRefreshLine aria-hidden className="size-4 transition-transform duration-300 group-hover:rotate-180" />Repor</button>
         </span>
       </header>
 
-      <main>
+      <motion.main key={ecra} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}>
         {ecra === 'stock' && <Stock params={params} avisar={setAviso} />}
         {ecra === 'resumo' && <Resumo ir={ir} abrirArtigo={(id) => ir('stock', { artigo: id })} />}
-      </main>
+      </motion.main>
 
       {aviso && <Aviso texto={aviso} anular={aviso.startsWith('Dados') ? undefined : anular} fechar={() => setAviso(null)} />}
     </div>

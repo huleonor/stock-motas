@@ -1,4 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { RiAlertLine, RiBarChartLine, RiCalendarLine, RiHourglassLine, RiTrophyLine, type RemixiconComponentType } from '@remixicon/react';
+import { CURVA, useContagem } from '@/componentes/movimento';
 import { eur, maisVendidos, periodo, porMes, ruturas, stockParado } from '@/dados/motor';
 import { useStock, type Ir } from '@/estado';
 import { Barras } from '@/componentes/Barras';
@@ -6,16 +9,19 @@ import { Botao, Foto, nomeCompleto, partes } from '@/componentes/ui';
 
 const DIA = 86400000;
 
-function Bloco({ titulo, nota, children, acao }: { titulo: string; nota?: string; children: ReactNode; acao?: ReactNode }) {
+function Euros({ v }: { v: number }) { return <>{eur(useContagem(v))}</>; }
+
+function Bloco({ titulo, nota, children, acao, icone: I, i = 0 }: { titulo: string; nota?: string; children: ReactNode; acao?: ReactNode; icone: RemixiconComponentType; i?: number }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-linha-forte pt-5">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: CURVA, delay: 0.12 + i * 0.07 }}
+      className="flex flex-col gap-4 border-t border-linha-forte pt-5">
       <header className="flex items-baseline gap-3">
-        <h2 className="whitespace-nowrap text-lg font-semibold">{titulo}</h2>
+        <h2 className="flex items-center gap-2 self-center whitespace-nowrap text-lg font-semibold"><I aria-hidden className="size-5 text-tinta-3" />{titulo}</h2>
         {nota && <span className="text-tinta-2">{nota}</span>}
         {acao && <span className="ms-auto">{acao}</span>}
       </header>
       {children}
-    </section>
+    </motion.section>
   );
 }
 
@@ -55,8 +61,8 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
           const per = p as typeof r.dia;
           return (
             <div key={i} className="border-linha py-5 not-first:border-s not-first:ps-6">
-              <dt className="text-tinta-2">{k as string}</dt>
-              <dd className="num text-[34px] leading-tight font-semibold tracking-[-0.02em]">{eur(per.eur)}</dd>
+              <dt className="flex items-center gap-1.5 text-tinta-2"><RiCalendarLine aria-hidden className="size-4" />{k as string}</dt>
+              <dd className="num text-[34px] leading-tight font-semibold tracking-[-0.02em]"><Euros v={per.eur} /></dd>
               <dd className="num text-tinta-2">{per.un} {per.un === 1 ? 'artigo vendido' : 'artigos vendidos'}</dd>
             </div>
           );
@@ -64,7 +70,7 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
       </dl>
 
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
-        <Bloco titulo="Mais vendidos" nota="últimos 30 dias">
+        <Bloco icone={RiTrophyLine} i={0} titulo="Mais vendidos" nota="últimos 30 dias">
           <ol className="divide-y divide-linha">
             {r.top.map((v, i) => (
               <li key={v.artigo.id}>
@@ -80,7 +86,7 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
           </ol>
         </Bloco>
 
-        <Bloco titulo="Falta encomendar" nota={r.faltas.length ? `${r.faltas.length} tamanhos` : undefined}
+        <Bloco icone={RiAlertLine} i={1} titulo="Falta encomendar" nota={r.faltas.length ? `${r.faltas.length} tamanhos` : undefined}
           acao={r.faltas.length > 0 && <Botao onClick={() => ir('stock', { filtro: 'falta' })}>Ver o que falta</Botao>}>
           {r.faltas.length === 0 ? <p className="text-tinta-2">Nada abaixo do mínimo.</p> : (
             <ul className="divide-y divide-linha">
@@ -103,11 +109,11 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
           )}
         </Bloco>
 
-        <Bloco titulo="Vendas por mês" nota="para ver a época alta">
+        <Bloco icone={RiBarChartLine} i={2} titulo="Vendas por mês" nota="para ver a época alta">
           <Barras meses={r.meses} />
         </Bloco>
 
-        <Bloco titulo="Parado há mais de 90 dias" nota={r.parados.length ? `${eur(valorParado)} empatados` : undefined}>
+        <Bloco icone={RiHourglassLine} i={3} titulo="Parado há mais de 90 dias" nota={r.parados.length ? `${eur(valorParado)} empatados` : undefined}>
           {r.parados.length === 0 ? <p className="text-tinta-2">Nada parado.</p> : (
             <ul className="divide-y divide-linha">
               {r.parados.slice(0, 5).map((p) => (

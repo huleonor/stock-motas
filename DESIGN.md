@@ -16,5 +16,11 @@ Uma ferramenta de balcão: branca, sóbria, de leitura imediata. O foco é o **s
 - **Letra Geist**, 15px no mínimo, números tabulares (`.num`); Geist Mono só nos códigos de barras.
 - **Alvos de 44px** no mínimo: pode ser ecrã tátil.
 - O estado diz-se em palavras («Esgotado», «Em falta», «Parado há 142 dias»), com cor só quando há problema.
-- Movimento curto (cerca de 200 ms, a sair depressa) só no aviso; respeita
-  `prefers-reduced-motion`.
+- **Ícones com palavra**: Remix a 18px na interface; as categorias de equipamento (capacete, casaco, luva,
+  bota) têm ícones desenhados no mesmo traço em `src/componentes/icones.tsx`. Um ícone nunca vem sozinho
+  numa ação, a não ser fechar.
+- **Movimento** (biblioteca `motion`, regras da skill motion-design): Corporate na interface, curva
+  `(0.2, 0, 0, 1)` de `movimento.tsx`, 150–350 ms; o que celebra (um número de stock que muda, o visto do
+  aviso) pode saltar com mola. A montra entra em cascata curta (25 ms por mosaico, até 300 ms) e reordena-se
+  a deslizar quando o stock muda; os indicadores dos filtros, dos separadores e de vender/repor deslizam; o
+  detalhe entra da direita. Tudo respeita `prefers-reduced-motion` (`MotionConfig reducedMotion="user"`).

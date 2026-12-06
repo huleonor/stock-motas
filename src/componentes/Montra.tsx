@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RiSearchLine } from '@remixicon/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { RiAlertLine, RiArrowDownSLine, RiBarcodeLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine } from '@remixicon/react';
 import { eur, procurar, stockParado, stockTotal } from '@/dados/motor';
 import type { Artigo } from '@/dados/tipos';
 import { useStock } from '@/estado';
+import { ICONE_CATEGORIA } from './icones';
+import { CURVA, NumeroStock } from './movimento';
 import { cx, nomeCompleto, partes } from './ui';
 
 export const CATEGORIAS = ['Tudo', 'Motas', 'Capacetes', 'Casacos', 'Luvas', 'Botas'] as const;
@@ -13,7 +16,7 @@ export type Acao = 'venda' | 'repor';
 const emFalta = (a: Artigo) => a.variantes.filter((v) => v.stock < v.minimo);
 
 /**
- * A montra do Stock: procura (lê o código de barras), categorias, filtros e as fotos,
+ * A montra do Stock: procura (lê o código de barras), filtros e as fotos,
  * do artigo com menos stock para o que tem mais. Tocar num artigo abre-o à direita.
  */
 export function Montra({ aberto, onAbrir, filtroInicial }: {
@@ -32,6 +35,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
 
   const parados = useMemo(() => new Set(stockParado(estado).map((p) => p.artigo.id)), [estado]);
   const nFalta = useMemo(() => estado.artigos.filter((a) => emFalta(a).length > 0).length, [estado]);
+  const porCat = useMemo(() => Object.fromEntries(CATEGORIAS.map((c) => [c, estado.artigos.filter((a) => naCategoria(a, c)).length])), [estado]);
 
   const lista = useMemo(() => {
     const base = q.trim() ? procurar(estado, q).map((r) => r.artigo) : estado.artigos;
@@ -48,14 +52,20 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
     else if (lista.length === 1) onAbrir(lista[0].id);
   };
 
-  const FILTROS: [Filtro, string, number][] = [['tudo', 'Tudo', estado.artigos.length], ['falta', 'Em falta', nFalta], ['parado', 'Parado há +90 dias', parados.size]];
+  const FILTROS: [Filtro, string, number, typeof RiAlertLine][] = [
+    ['tudo', 'Tudo', estado.artigos.length, RiLayoutGridLine],
+    ['falta', 'Em falta', nFalta, RiAlertLine],
+    ['parado', 'Parado +90 dias', parados.size, RiHourglassLine],
+  ];
+  // a montra volta a entrar (em cascata) quando muda o que se está a ver
+  const vista = `${cat}|${filtro}|${q.trim()}`;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="sticky top-16 z-10 -mx-8 -mt-6 flex flex-col gap-3 border-b border-linha bg-papel px-8 pt-6 pb-3">
-        <label className="relative block">
+        <label className="group relative block">
           <span className="sr-only">Procurar artigo ou ler código de barras</span>
-          <RiSearchLine aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-tinta-3" />
+          <RiSearchLine aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-tinta-3 transition-colors group-focus-within:text-tinta" />
           <input
             ref={procura}
             type="search"
@@ -63,35 +73,108 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enter(); } if (e.key === 'Escape') setQ(''); }}
             placeholder="Procurar artigo ou ler o código de barras"
-            className="h-13 w-full rounded-lg border border-linha-forte bg-papel ps-12 pe-4 text-[17px] outline-none placeholder:text-tinta-3 focus:border-tinta focus-visible:outline-none"
+            className="h-13 w-full rounded-lg border border-linha-forte bg-papel ps-12 pe-14 text-[17px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-3 focus:border-tinta focus:shadow-[0_0_0_4px_rgb(27_26_24/0.06)] focus-visible:outline-none"
           />
+          <span title="Aceita o leitor de código de barras" className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-tinta-3">
+            <RiBarcodeLine aria-hidden className="size-5" />
+          </span>
         </label>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <div className="flex rounded-lg border border-linha-forte p-0.5" role="group" aria-label="Mostrar">
-            {FILTROS.map(([id, nome, n]) => (
-              <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}
-                className={cx('h-10 rounded-md px-3.5 font-medium transition-colors', filtro === id ? 'bg-tinta text-papel' : 'text-tinta-2 hover:text-tinta')}>
-                {nome} <span className={cx('num', filtro === id ? 'text-papel/70' : id === 'falta' && n > 0 ? 'text-falta' : 'text-tinta-3')}>{n}</span>
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex rounded-lg border border-linha-forte p-0.5" role="group" aria-label="Mostrar">
+            {FILTROS.map(([id, nome, n, I]) => {
+              const ativo = filtro === id;
+              return (
+                <button key={id} type="button" aria-pressed={ativo} onClick={() => setFiltro(id)}
+                  className={cx('relative inline-flex h-10 items-center gap-1.5 rounded-md px-3 font-medium transition-colors duration-150', ativo ? 'text-papel' : 'text-tinta-2 hover:text-tinta')}>
+                  {ativo && <motion.span layoutId="filtro-ativo" className="absolute inset-0 rounded-md bg-tinta" transition={{ duration: 0.28, ease: CURVA }} />}
+                  <I aria-hidden className={cx('relative size-[18px]', !ativo && id === 'falta' && n > 0 && 'text-falta')} />
+                  <span className="relative">{nome}</span>
+                  <span className={cx('num relative', ativo ? 'text-papel/70' : id === 'falta' && n > 0 ? 'text-falta' : 'text-tinta-3')}>{n}</span>
+                </button>
+              );
+            })}
           </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Categoria">
-            {CATEGORIAS.map((c) => (
-              <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}
-                className={cx('h-10 rounded-md px-3 font-medium', cat === c ? 'bg-fundo-2 text-tinta' : 'text-tinta-2 hover:text-tinta')}>{c}</button>
-            ))}
-          </div>
+          <FiltroCategoria valor={cat} onChange={setCat} contagens={porCat} />
+          <span className="ms-auto text-sm text-tinta-3">Do que tem menos stock para o que tem mais</span>
         </div>
-        <p className="text-sm text-tinta-3">Do que tem menos stock para o que tem mais.</p>
       </div>
 
       {lista.length === 0 ? (
-        <p className="py-16 text-center text-tinta-2">Nada encontrado{q ? ` para «${q}»` : ''}. Experimenta outra palavra, a categoria «Tudo» ou o filtro «Tudo».</p>
+        <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="py-16 text-center text-tinta-2">
+          Nada encontrado{q ? ` para «${q}»` : ''}. Experimenta outra palavra ou volta a «Tudo».
+        </motion.p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-x-4 gap-y-6">
-          {lista.map((a) => <li key={a.id}><Mosaico artigo={a} aberto={aberto === a.id} onClick={() => onAbrir(a.id)} /></li>)}
+        <ul key={vista} className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-x-4 gap-y-6">
+          {lista.map((a, i) => (
+            <motion.li
+              key={a.id}
+              layout="position"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: CURVA, delay: Math.min(i * 0.025, 0.3), layout: { duration: 0.45, ease: CURVA } }}
+            >
+              <Mosaico artigo={a} aberto={aberto === a.id} onClick={() => onAbrir(a.id)} />
+            </motion.li>
+          ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** «Categoria» como filtro: um botão com ícone que abre a lista de categorias. */
+function FiltroCategoria({ valor, onChange, contagens }: { valor: string; onChange: (c: string) => void; contagens: Record<string, number> }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false); };
+    addEventListener('pointerdown', fora); addEventListener('keydown', esc);
+    return () => { removeEventListener('pointerdown', fora); removeEventListener('keydown', esc); };
+  }, [aberto]);
+  const Atual = ICONE_CATEGORIA[valor];
+  const filtrado = valor !== 'Tudo';
+  return (
+    <div ref={caixa} className="relative">
+      <button type="button" aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto((x) => !x)}
+        className={cx('inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 font-medium transition-colors duration-150',
+          filtrado ? 'border-tinta bg-fundo-2 text-tinta' : 'border-linha-forte text-tinta-2 hover:border-tinta-3 hover:text-tinta')}>
+        {filtrado ? <Atual size={18} /> : <RiFilter3Line aria-hidden className="size-[18px]" />}
+        {filtrado ? valor : 'Categoria'}
+        <motion.span animate={{ rotate: aberto ? 180 : 0 }} transition={{ duration: 0.2, ease: CURVA }} className="grid">
+          <RiArrowDownSLine aria-hidden className="size-[18px]" />
+        </motion.span>
+      </button>
+      <AnimatePresence>
+        {aberto && (
+          <motion.ul
+            role="menu"
+            initial={{ opacity: 0, y: -4, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12, ease: [0.3, 0, 1, 1] } }}
+            transition={{ duration: 0.18, ease: CURVA }}
+            style={{ transformOrigin: 'top left' }}
+            className="absolute start-0 top-[calc(100%+6px)] z-20 w-60 rounded-xl border border-linha bg-papel p-1.5 shadow-[0_16px_40px_-12px_rgb(27_26_24/0.28)]"
+          >
+            {CATEGORIAS.map((c, i) => {
+              const I = ICONE_CATEGORIA[c];
+              const sel = c === valor;
+              return (
+                <motion.li key={c} role="none" initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.02 * i, duration: 0.16, ease: CURVA }}>
+                  <button type="button" role="menuitemradio" aria-checked={sel} autoFocus={sel}
+                    onClick={() => { onChange(c); setAberto(false); }}
+                    className={cx('flex h-11 w-full items-center gap-3 rounded-lg px-3 text-start transition-colors', sel ? 'bg-fundo-2 font-medium text-tinta' : 'text-tinta-2 hover:bg-fundo hover:text-tinta')}>
+                    <I size={20} />
+                    <span className="flex-1">{c}</span>
+                    {sel ? <RiCheckLine aria-hidden className="size-[18px]" /> : <span className="num text-sm text-tinta-3">{contagens[c]}</span>}
+                  </button>
+                </motion.li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -100,26 +183,32 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
   const total = stockTotal(a);
   const falta = emFalta(a);
   const mota = a.tipo !== 'equip';
+  const I = ICONE_CATEGORIA[mota ? 'Motas' : a.categoria] ?? ICONE_CATEGORIA.Tudo;
   return (
-    <button type="button" onClick={onClick} aria-pressed={aberto}
-      className={cx('group flex w-full flex-col gap-2.5 rounded-xl p-1.5 text-start outline-offset-0 transition-colors',
-        aberto ? 'bg-fundo ring-2 ring-tinta' : 'hover:bg-fundo')}>
+    <motion.button type="button" onClick={onClick} aria-pressed={aberto}
+      whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.18, ease: CURVA }}
+      className={cx('group flex w-full flex-col gap-2.5 rounded-xl p-1.5 text-start transition-[background-color,box-shadow] duration-200',
+        aberto ? 'bg-fundo ring-2 ring-tinta' : 'hover:bg-fundo hover:shadow-[0_10px_24px_-14px_rgb(27_26_24/0.35)]')}>
       <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-fundo-2">
-        <img src={a.foto} alt="" className={cx('size-full object-cover', total === 0 && 'opacity-50 grayscale')} />
+        <img src={a.foto} alt="" className={cx('size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.05]', total === 0 && 'opacity-50 grayscale')} />
+        <span className="absolute start-2 top-2 grid size-8 place-items-center rounded-full bg-papel/90 text-tinta-2 shadow-sm backdrop-blur-sm">
+          <I size={17} />
+        </span>
       </span>
       <span className="flex flex-col gap-0.5 px-1 pb-1">
         <span className="flex items-baseline gap-1.5">
-          <span className={cx('num text-2xl leading-none font-semibold tracking-[-0.02em]', total === 0 && 'text-falta')}>{total}</span>
+          <NumeroStock valor={total} className={cx('text-2xl leading-none font-semibold tracking-[-0.02em]', total === 0 && 'text-falta')} />
           <span className={cx('text-sm', total === 0 ? 'font-medium text-falta' : 'text-tinta-2')}>{total === 0 ? 'esgotado' : 'em stock'}</span>
         </span>
         {falta.length > 0 && total > 0 && (
-          <span className="truncate text-sm font-medium text-falta">
-            {mota ? `Falta ${falta.length === 1 ? partes(falta[0]).tam : `${falta.length} cores`}` : `Falta ${falta.map((v) => partes(v).tam).join(', ')}`}
+          <span className="flex items-center gap-1 truncate text-sm font-medium text-falta">
+            <RiAlertLine aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">{mota ? `Falta ${falta.length === 1 ? partes(falta[0]).tam : `${falta.length} cores`}` : `Falta ${falta.map((v) => partes(v).tam).join(', ')}`}</span>
           </span>
         )}
         <span className="mt-1 line-clamp-2 leading-snug font-medium">{nomeCompleto(a)}</span>
         <span className="num text-sm text-tinta-3">{eur(a.preco)}</span>
       </span>
-    </button>
+    </motion.button>
   );
 }

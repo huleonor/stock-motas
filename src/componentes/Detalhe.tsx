@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RiArrowDownLine, RiArrowUpLine, RiCloseLine } from '@remixicon/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiCloseLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
+import { CURVA, NumeroStock } from './movimento';
 import { eur, ruturas, stockTotal } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
 import { useStock } from '@/estado';
 import type { Acao } from './Montra';
 import { Botao, cx, Foto, nomeCompleto, partes, Quantidade } from './ui';
 
-const TIPO_MOV = { venda: 'Venda', entrada: 'Reposição', ajuste: 'Correção' } as const;
+const TIPO_MOV = { venda: ['Venda', RiArrowDownLine], entrada: ['Reposição', RiArrowUpLine], ajuste: ['Correção', RiEditLine] } as const;
 
 /** O painel da direita do Stock: o artigo aberto, ou, sem nenhum, o que precisa de atenção. */
 export function Detalhe({ id, varianteInicial, acaoInicial, fechar, onAbrir, avisar }: {
@@ -18,9 +20,18 @@ export function Detalhe({ id, varianteInicial, acaoInicial, fechar, onAbrir, avi
   return (
     <aside aria-label={a ? `Artigo: ${nomeCompleto(a)}` : 'O que precisa de atenção'}
       className="border-s border-linha bg-fundo lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto">
-      {a
-        ? <Artigo key={`${a.id}:${varianteInicial ?? ''}:${acaoInicial ?? ''}`} a={a} varianteInicial={varianteInicial} acaoInicial={acaoInicial} fechar={fechar} avisar={avisar} />
-        : <Atencao onAbrir={onAbrir} />}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={a ? `${a.id}:${varianteInicial ?? ''}:${acaoInicial ?? ''}` : 'atencao'}
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0, transition: { duration: 0.26, ease: CURVA } }}
+          exit={{ opacity: 0, x: -8, transition: { duration: 0.12, ease: [0.3, 0, 1, 1] } }}
+        >
+          {a
+            ? <Artigo a={a} varianteInicial={varianteInicial} acaoInicial={acaoInicial} fechar={fechar} avisar={avisar} />
+            : <Atencao onAbrir={onAbrir} />}
+        </motion.div>
+      </AnimatePresence>
     </aside>
   );
 }
@@ -30,23 +41,28 @@ function Atencao({ onAbrir }: { onAbrir: (id: string, varianteId?: string, acao?
   const faltas = useMemo(() => ruturas(estado), [estado]);
   return (
     <div className="px-6 py-6">
-      <h2 className="text-xl font-semibold tracking-[-0.01em]">O que precisa de atenção</h2>
+      <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.01em]">
+        {faltas.length ? <RiAlertLine aria-hidden className="size-5 text-falta" /> : <RiCheckboxCircleLine aria-hidden className="size-5 text-entrou" />}
+        O que precisa de atenção
+      </h2>
       <p className="mt-1 text-tinta-2">
         {faltas.length ? `${faltas.length} tamanhos abaixo do mínimo. Toca num para o repor.` : 'Nada abaixo do mínimo.'} Para vender, toca num artigo à esquerda ou lê o código de barras.
       </p>
       {faltas.length > 0 && (
         <ul className="mt-4 divide-y divide-linha border-y border-linha bg-papel">
-          {faltas.map((f) => (
-            <li key={f.variante.id}>
-              <button type="button" onClick={() => onAbrir(f.artigo.id, f.variante.id, 'repor')} className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-fundo">
+          {faltas.map((f, i) => (
+            <motion.li key={f.variante.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: CURVA, delay: Math.min(i * 0.03, 0.3) }}>
+              <button type="button" onClick={() => onAbrir(f.artigo.id, f.variante.id, 'repor')} className="group flex w-full items-center gap-3 px-3 py-2.5 text-start transition-colors hover:bg-fundo">
                 <Foto artigo={f.artigo} tamanho={40} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{nomeCompleto(f.artigo)}</span>
                   <span className="block truncate text-sm text-tinta-2">{partes(f.variante).tam} · mín. {f.variante.minimo}</span>
                 </span>
                 <span className={cx('num font-semibold', f.variante.stock === 0 ? 'text-falta' : 'text-pouco')}>{f.variante.stock}</span>
+                <RiArrowUpLine aria-label="Repor" className="size-[18px] text-tinta-3 transition-transform group-hover:-translate-y-0.5 group-hover:text-tinta" />
               </button>
-            </li>
+            </motion.li>
           ))}
         </ul>
       )}
@@ -62,6 +78,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   const [varId, setVarId] = useState<string | undefined>(varianteInicial ?? unica);
   const [acao, setAcao] = useState<Acao>(acaoInicial ?? 'venda');
   const [qtd, setQtd] = useState(1);
+  const [feito, setFeito] = useState(0); // cada registo faz o tamanho e o número reagirem
   const v = a.variantes.find((x) => x.id === varId);
   const mota = a.tipo !== 'equip';
   const tam = v ? partes(v).tam : '';
@@ -78,6 +95,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
     if (acao === 'venda') { vender(linha); avisar(`Vendido: ${qtd} × ${nomeCompleto(a)}${mota ? '' : `, ${tam}`}`); }
     else { receber(linha, 'Reposição'); avisar(`Reposto: ${qtd} × ${nomeCompleto(a)}${mota ? '' : `, ${tam}`}`); }
     setQtd(1);
+    setFeito((n) => n + 1);
   };
   const podeVender = !!v && v.stock > 0;
   const rotuloFinal = !v ? (mota ? 'Escolhe a unidade' : 'Escolhe um tamanho')
@@ -91,12 +109,12 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
           <h2 className="text-xl leading-tight font-semibold tracking-[-0.01em]">{nomeCompleto(a)}</h2>
           <p className="text-tinta-2">{a.tipo === 'equip' ? `${a.categoria} · ${a.detalhe}` : a.detalhe}</p>
           <p className="mt-1.5 flex items-baseline gap-1.5">
-            <span className={cx('num text-3xl leading-none font-semibold tracking-[-0.02em]', stockTotal(a) === 0 && 'text-falta')}>{stockTotal(a)}</span>
+            <NumeroStock valor={stockTotal(a)} className={cx('text-3xl leading-none font-semibold tracking-[-0.02em]', stockTotal(a) === 0 && 'text-falta')} />
             <span className="text-tinta-2">em stock</span>
           </p>
         </div>
-        <button type="button" onClick={fechar} aria-label="Fechar artigo" className="-me-2 grid size-11 shrink-0 place-items-center rounded-md text-tinta-2 hover:bg-fundo-2 hover:text-tinta">
-          <RiCloseLine aria-hidden className="size-5" />
+        <button type="button" onClick={fechar} aria-label="Fechar artigo" className="group -me-2 grid size-11 shrink-0 place-items-center rounded-md text-tinta-2 transition-colors hover:bg-fundo-2 hover:text-tinta">
+          <RiCloseLine aria-hidden className="size-5 transition-transform duration-200 group-hover:rotate-90" />
         </button>
       </header>
 
@@ -108,18 +126,26 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
             const sel = x.id === varId;
             return (
               <li key={x.id}>
-                <button type="button" aria-pressed={sel} onClick={() => setVarId(x.id)}
-                  className={cx('flex w-full flex-col items-start rounded-lg border bg-papel px-3 py-2.5 text-start transition-colors',
+                <motion.button type="button" aria-pressed={sel} onClick={() => setVarId(x.id)}
+                  whileTap={{ scale: 0.96 }}
+                  animate={sel && feito ? { scale: [1, 1.05, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.32, ease: CURVA }}
+                  key={sel ? `s${feito}` : 'n'}
+                  className={cx('relative flex w-full flex-col items-start overflow-hidden rounded-lg border bg-papel px-3 py-2.5 text-start transition-[border-color,box-shadow] duration-150',
                     sel ? 'border-tinta ring-1 ring-tinta' : 'border-linha-forte hover:border-tinta-3')}>
+                  {sel && feito > 0 && (
+                    <motion.span aria-hidden initial={{ opacity: 0.55 }} animate={{ opacity: 0 }} transition={{ duration: 0.7, ease: CURVA }}
+                      className={cx('pointer-events-none absolute inset-0', acao === 'venda' ? 'bg-fundo-2' : 'bg-[#dff1e5]')} />
+                  )}
                   <span className="flex w-full items-baseline justify-between gap-2">
                     <span className={cx('truncate font-semibold', !mota && 'text-lg')}>{t}</span>
-                    <span className={cx('num text-lg font-semibold', x.stock === 0 ? 'text-falta' : x.stock < x.minimo ? 'text-pouco' : '')}>{x.stock}</span>
+                    <NumeroStock valor={x.stock} className={cx('text-lg font-semibold', x.stock === 0 ? 'text-falta' : x.stock < x.minimo ? 'text-pouco' : '')} />
                   </span>
                   {mota && resto && <span className="text-sm text-tinta-2">{resto}</span>}
                   <span className={cx('text-sm', x.stock === 0 ? 'text-falta' : x.stock < x.minimo ? 'text-pouco' : 'text-tinta-3')}>
                     {x.stock === 0 ? 'esgotado' : `mín. ${x.minimo}`}
                   </span>
-                </button>
+                </motion.button>
               </li>
             );
           })}
@@ -130,9 +156,10 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
         <div className="grid grid-cols-2 rounded-lg bg-fundo-2 p-1" role="group" aria-label="O que fazer">
           {([['venda', 'Registar venda', RiArrowDownLine], ['repor', 'Repor stock', RiArrowUpLine]] as const).map(([id, nome, I]) => (
             <button key={id} type="button" aria-pressed={acao === id} onClick={() => setAcao(id)} disabled={id === 'venda' && !!v && !podeVender}
-              className={cx('inline-flex h-11 items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:text-tinta-3',
-                acao === id ? 'bg-papel text-tinta shadow-[0_1px_2px_rgb(27_26_24/0.12)]' : 'text-tinta-2 hover:text-tinta')}>
-              <I aria-hidden className="size-[18px]" /> {nome}
+              className={cx('relative inline-flex h-11 items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:text-tinta-3',
+                acao === id ? 'text-tinta' : 'text-tinta-2 hover:text-tinta')}>
+              {acao === id && <motion.span layoutId="acao-ativa" className="absolute inset-0 rounded-md bg-papel shadow-[0_1px_3px_rgb(27_26_24/0.14)]" transition={{ duration: 0.26, ease: CURVA }} />}
+              <I aria-hidden className="relative size-[18px]" /> <span className="relative">{nome}</span>
             </button>
           ))}
         </div>
@@ -142,28 +169,38 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
             <Quantidade rotulo="Quantidade" valor={qtd} max={acao === 'venda' && v ? Math.max(1, v.stock) : undefined} onChange={setQtd} />
           </span>
         </div>
-        <Botao tipo="principal" grande disabled={!v || (acao === 'venda' && !podeVender)} onClick={confirmar}>{rotuloFinal}</Botao>
+        <Botao tipo="principal" grande icone={!v ? undefined : acao === 'venda' ? RiArrowDownLine : RiArrowUpLine} disabled={!v || (acao === 'venda' && !podeVender)} onClick={confirmar}>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span key={rotuloFinal} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16, ease: CURVA }}>
+              {rotuloFinal}
+            </motion.span>
+          </AnimatePresence>
+        </Botao>
         {v && <p className="text-sm text-tinta-3">{acao === 'venda' ? `Fica com ${Math.max(0, v.stock - qtd)}.` : `Fica com ${v.stock + qtd}.`}</p>}
       </section>
 
       {v && <Corrigir key={v.id} a={a} v={v} avisar={avisar} />}
 
       <section className="px-6 pt-6">
-        <h3 className="mb-2 font-semibold">Últimos movimentos</h3>
+        <h3 className="mb-2 flex items-center gap-2 font-semibold"><RiHistoryLine aria-hidden className="size-[18px] text-tinta-3" />Últimos movimentos</h3>
         {movs.length === 0 ? <p className="text-tinta-2">Ainda sem movimentos.</p> : (
           <ul className="divide-y divide-linha border-y border-linha">
-            {movs.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 py-2 text-[14px]">
-                <span className="num w-20 text-tinta-2">{new Date(m.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}</span>
-                <span className="w-20">{TIPO_MOV[m.tipo]}</span>
+            {movs.map((m) => {
+              const [nome, I] = TIPO_MOV[m.tipo];
+              return (
+              <motion.li key={m.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: CURVA }}
+                className="flex items-center gap-3 py-2 text-[14px]">
+                <span className="num w-16 text-tinta-2">{new Date(m.data).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}</span>
+                <span className="flex w-28 items-center gap-1.5"><I aria-hidden className={cx('size-4', m.qtd > 0 ? 'text-entrou' : 'text-tinta-3')} />{nome}</span>
                 <span className="min-w-0 flex-1 truncate text-tinta-2">{partes(a.variantes.find((x) => x.id === m.varianteId) ?? a.variantes[0]).tam}</span>
                 <span className={cx('num font-medium', m.qtd > 0 && 'text-entrou')}>{m.qtd > 0 ? `+${m.qtd}` : m.qtd}</span>
-              </li>
-            ))}
+              </motion.li>
+              );
+            })}
           </ul>
         )}
       </section>
-      <p className="px-6 pt-4 pb-8 text-sm text-tinta-3">Preço {eur(a.preco)} · custo {eur(a.custo)} · {a.fornecedor}. Foto de demonstração.</p>
+      <p className="flex items-start gap-1.5 px-6 pt-4 pb-8 text-sm text-tinta-3"><RiPriceTag3Line aria-hidden className="mt-0.5 size-4 shrink-0" /><span>Preço {eur(a.preco)} · custo {eur(a.custo)} · {a.fornecedor}. Foto de demonstração.</span></p>
     </div>
   );
 }
@@ -177,12 +214,12 @@ function Corrigir({ a, v, avisar }: { a: Artigo; v: Variante; avisar: (t: string
     return (
       <p className="px-6 pt-3 text-sm text-tinta-2">
         A prateleira não bate certo?{' '}
-        <button type="button" onClick={() => { setN(v.stock); setAberto(true); }} className="h-9 rounded-md px-1 font-medium text-tinta underline underline-offset-4">Corrigir a contagem de {a.tipo === 'equip' ? t : 'esta unidade'}</button>
+        <button type="button" onClick={() => { setN(v.stock); setAberto(true); }} className="inline-flex h-9 items-center gap-1 rounded-md px-1 font-medium text-tinta underline underline-offset-4"><RiEditLine aria-hidden className="size-4" />Corrigir a contagem de {a.tipo === 'equip' ? t : 'esta unidade'}</button>
       </p>
     );
   }
   return (
-    <form className="mx-6 mt-3 flex items-center gap-2" onSubmit={(e) => {
+    <motion.form initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: CURVA }} className="mx-6 mt-3 flex items-center gap-2" onSubmit={(e) => {
       e.preventDefault();
       if (n !== v.stock) { contar({ [v.id]: n }); avisar(`${nomeCompleto(a)}, ${t}: contagem corrigida de ${v.stock} para ${n}`); }
       setAberto(false);
@@ -193,6 +230,6 @@ function Corrigir({ a, v, avisar }: { a: Artigo; v: Variante; avisar: (t: string
         className="num h-11 w-20 rounded-md border border-tinta bg-papel text-center font-medium outline-none" />
       <Botao tipo="principal" type="submit">Gravar</Botao>
       <Botao tipo="simples" onClick={() => setAberto(false)}>Cancelar</Botao>
-    </form>
+    </motion.form>
   );
 }
