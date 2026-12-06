@@ -12,7 +12,7 @@ npm run build   # dist/
 
 ## Ecrãs
 
-- **Stock** (o ecrã inicial): procura (aceita o código de barras), filtros (Tudo, Em falta, Parado há +90
+- **Stock** (o ecrã inicial): procura, filtros (Tudo, Em falta, Parado há +90
   dias), categorias, e as fotos dos artigos do que tem menos stock para o que tem mais. Tocar num artigo
   abre-o à direita: os tamanhos com o stock de cada um, e **Registar venda** ou **Repor stock** com a
   quantidade; depois, durante uns segundos, «Anular». Também aí se **corrige** uma contagem. Sem artigo

@@ -13,7 +13,7 @@ Uma ferramenta de balcão: branca, sóbria, de leitura imediata. O foco é o **s
 - **Uma paleta**: papel, tinta em três degraus (`tinta`, `tinta-2`, `tinta-3`) e cor só para o estado:
   `falta` (vermelho, esgotado ou abaixo do mínimo), `pouco` (âmbar, poucos ou parado), `entrou` (verde, nos
   movimentos). Os botões principais são tinta cheia.
-- **Letra Geist**, 15px no mínimo, números tabulares (`.num`); Geist Mono só nos códigos de barras.
+- **Letra Geist**, 15px no mínimo, números tabulares (`.num`); Geist Mono só em referências.
 - **Alvos de 44px** no mínimo: pode ser ecrã tátil.
 - O estado diz-se em palavras («Esgotado», «Em falta», «Parado há 142 dias»), com cor só quando há problema.
 - **Ícones com palavra**: Remix a 18px na interface; as categorias de equipamento (capacete, casaco, luva,

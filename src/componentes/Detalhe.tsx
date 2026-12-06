@@ -46,7 +46,7 @@ function Atencao({ onAbrir }: { onAbrir: (id: string, varianteId?: string, acao?
         O que precisa de atenção
       </h2>
       <p className="mt-1 text-tinta-2">
-        {faltas.length ? `${faltas.length} tamanhos abaixo do mínimo. Toca num para o repor.` : 'Nada abaixo do mínimo.'} Para vender, toca num artigo à esquerda ou lê o código de barras.
+        {faltas.length ? `${faltas.length} tamanhos abaixo do mínimo. Toca num para o repor.` : 'Nada abaixo do mínimo.'} Para vender, toca num artigo à esquerda.
       </p>
       {faltas.length > 0 && (
         <ul className="mt-4 divide-y divide-linha border-y border-linha bg-papel">

@@ -31,7 +31,7 @@ escoar.
   ano e km) e equipamento (capacetes, casacos, luvas, botas, com variantes de tamanho e cor e
   muitas unidades).
 - Uma mota vende-se como qualquer artigo: sem ficha de cliente e sem retoma.
-- Ao balcão, a pesquisa por nome ou código (leitor de código de barras) é o gesto principal.
+- Ao balcão, a pesquisa por nome e o toque na foto são o gesto principal (sem leitor de código de barras).
 
 ## Capabilities and Constraints
 

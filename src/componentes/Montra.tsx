@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownSLine, RiBarcodeLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine } from '@remixicon/react';
+import { RiAlertLine, RiArrowDownSLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine } from '@remixicon/react';
 import { procurar, stockParado, stockTotal } from '@/dados/motor';
 import type { Artigo } from '@/dados/tipos';
 import { useStock } from '@/estado';
@@ -16,7 +16,7 @@ export type Acao = 'venda' | 'repor';
 const emFalta = (a: Artigo) => a.variantes.filter((v) => v.stock < v.minimo);
 
 /**
- * A montra do Stock: procura (lê o código de barras), filtros e as fotos,
+ * A montra do Stock: procura, filtros e as fotos,
  * do artigo com menos stock para o que tem mais. Tocar num artigo abre-o à direita.
  */
 export function Montra({ aberto, onAbrir, filtroInicial }: {
@@ -45,12 +45,8 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
       .sort((x, y) => stockTotal(x) - stockTotal(y) || emFalta(y).length - emFalta(x).length || nomeCompleto(x).localeCompare(nomeCompleto(y)));
   }, [estado, q, cat, filtro, parados]);
 
-  // leitor de código de barras: escreve o código e carrega Enter → abre o artigo com o tamanho, pronto a vender
-  const enter = () => {
-    const r = procurar(estado, q);
-    if (r.length === 1 && r[0].variante) { onAbrir(r[0].artigo.id, r[0].variante.id, 'venda'); setQ(''); }
-    else if (lista.length === 1) onAbrir(lista[0].id);
-  };
+  // Enter com um só resultado abre-o
+  const enter = () => { if (lista.length === 1) onAbrir(lista[0].id); };
 
   const FILTROS: [Filtro, string, number, typeof RiAlertLine][] = [
     ['tudo', 'Tudo', estado.artigos.length, RiLayoutGridLine],
@@ -64,7 +60,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
     <div className="flex min-w-0 flex-col gap-4">
       <div className="sticky top-16 z-10 -mx-8 -mt-6 flex flex-col gap-3 border-b border-linha bg-papel px-8 pt-6 pb-3">
         <label className="group relative block">
-          <span className="sr-only">Procurar artigo ou ler código de barras</span>
+          <span className="sr-only">Procurar artigo</span>
           <RiSearchLine aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-tinta-3 transition-colors group-focus-within:text-tinta" />
           <input
             ref={procura}
@@ -72,12 +68,9 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enter(); } if (e.key === 'Escape') setQ(''); }}
-            placeholder="Procurar artigo ou ler o código de barras"
-            className="h-13 w-full rounded-lg border border-linha-forte bg-papel ps-12 pe-14 text-[17px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-3 focus:border-tinta focus:shadow-[0_0_0_4px_rgb(27_26_24/0.06)] focus-visible:outline-none"
+            placeholder="Procurar artigo"
+            className="h-13 w-full rounded-lg border border-linha-forte bg-papel ps-12 pe-4 text-[17px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-tinta-3 focus:border-tinta focus:shadow-[0_0_0_4px_rgb(27_26_24/0.06)] focus-visible:outline-none"
           />
-          <span title="Aceita o leitor de código de barras" className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-tinta-3">
-            <RiBarcodeLine aria-hidden className="size-5" />
-          </span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex rounded-lg border border-linha-forte p-0.5" role="group" aria-label="Mostrar">
@@ -95,7 +88,6 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
             })}
           </div>
           <FiltroCategoria valor={cat} onChange={setCat} contagens={porCat} />
-          <span className="ms-auto text-sm text-tinta-3">Do que tem menos stock para o que tem mais</span>
         </div>
       </div>
 

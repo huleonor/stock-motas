@@ -44,10 +44,10 @@ function Conteudo() {
             );
           })}
         </nav>
-        <span className="ms-auto flex items-center gap-1 text-sm text-tinta-3">
-          Dados de demonstração
-          <button type="button" onClick={() => { repor(); setAviso('Dados de demonstração repostos'); }} className="group inline-flex h-9 items-center gap-1 rounded-md px-2 underline underline-offset-4 hover:text-tinta"><RiRefreshLine aria-hidden className="size-4 transition-transform duration-300 group-hover:rotate-180" />Repor</button>
-        </span>
+        <button type="button" onClick={() => { repor(); setAviso('Dados de demonstração repostos'); }} title="Repor os dados de demonstração" aria-label="Repor os dados de demonstração"
+          className="group ms-auto grid size-10 place-items-center rounded-md text-tinta-3 transition-colors hover:bg-fundo-2 hover:text-tinta">
+          <RiRefreshLine aria-hidden className="size-[18px] transition-transform duration-300 group-hover:rotate-180" />
+        </button>
       </header>
 
       <motion.main key={ecra} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}>
