@@ -81,7 +81,7 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
         </Bloco>
 
         <Bloco titulo="Falta encomendar" nota={r.faltas.length ? `${r.faltas.length} tamanhos` : undefined}
-          acao={r.faltas.length > 0 && <Botao onClick={() => ir('receber', { faltas: '1' })}>Encomendar tudo</Botao>}>
+          acao={r.faltas.length > 0 && <Botao onClick={() => ir('stock', { filtro: 'falta' })}>Ver o que falta</Botao>}>
           {r.faltas.length === 0 ? <p className="text-tinta-2">Nada abaixo do mínimo.</p> : (
             <ul className="divide-y divide-linha">
               {r.faltas.slice(0, 5).map((f) => (

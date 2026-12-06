@@ -56,21 +56,18 @@ export function useStock() {
   return c;
 }
 
-export type Ecra = 'vender' | 'receber' | 'stock' | 'resumo';
+export type Ecra = 'stock' | 'resumo';
 export const ECRAS: { id: Ecra; nome: string }[] = [
-  { id: 'vender', nome: 'Vender' },
-  { id: 'receber', nome: 'Receber' },
   { id: 'stock', nome: 'Stock' },
   { id: 'resumo', nome: 'Resumo' },
 ];
 export type Ir = (ecra: Ecra, params?: Record<string, string>) => void;
 
-/** Rota por hash simples (#vender). Os parâmetros (artigo a vender, tamanhos a
- *  encomendar) ficam em memória: o artefacto só aceita «#nome» no endereço. */
+/** Rota por hash simples (#stock). Os parâmetros (artigo aberto, filtro) ficam em memória: o artefacto só aceita «#nome» no endereço. */
 export function useRota() {
   const ler = (): Ecra => {
     const h = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
-    return ECRAS.some((e) => e.id === h) ? (h as Ecra) : 'vender';
+    return ECRAS.some((e) => e.id === h) ? (h as Ecra) : 'stock';
   };
   const [r, setR] = useState<{ ecra: Ecra; params: URLSearchParams }>(() => ({ ecra: ler(), params: new URLSearchParams() }));
   useEffect(() => {

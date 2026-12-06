@@ -37,7 +37,6 @@
   input { caret-color: var(--color-tinta); }
   input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   input[type="number"] { -moz-appearance: textfield; }
-  dialog::backdrop { background: rgb(27 26 24 / 0.32); }
   * { scrollbar-width: thin; scrollbar-color: var(--color-linha-forte) transparent; }
 }
 
@@ -45,10 +44,6 @@
 
 @keyframes entra-baixo { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .aviso-entra { animation: entra-baixo 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes entra-lado { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-.painel-entra[open] { animation: entra-lado 240ms cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes aparece { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
-.janela-entra[open] { animation: aparece 180ms cubic-bezier(0.16, 1, 0.3, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
