@@ -78,3 +78,15 @@ describe('motor do stock', () => {
     expect(procurar(e, 'alpinestars luvas').length).toBeGreaterThan(0);
   });
 });
+
+describe('anular', () => {
+  it('o motor não muda o estado que recebe: o estado de antes serve para anular', () => {
+    const antes = gerarEstado(HOJE);
+    const copia = JSON.stringify(antes);
+    const a = antes.artigos.find((x) => x.variantes.some((v) => v.stock > 0))!;
+    const v = a.variantes.find((x) => x.stock > 0)!;
+    const depois = movimentar(antes, 'venda', [{ artigoId: a.id, varianteId: v.id, qtd: 1 }], HOJE);
+    expect(depois).not.toBe(antes);
+    expect(JSON.stringify(antes)).toBe(copia);
+  });
+});
