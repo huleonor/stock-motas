@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiArrowRightSLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
+import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiArrowLeftDoubleLine, RiArrowRightDoubleLine, RiArrowRightSLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
 import { eur, ruturas, stockTotal } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
@@ -11,15 +11,27 @@ import { Botao, cx, Foto, nomeCompleto, partes } from './ui';
 const TIPO_MOV = { venda: ['Venda', RiArrowDownLine], entrada: ['Reposição', RiArrowUpLine], ajuste: ['Correção', RiEditLine] } as const;
 
 /** O painel da direita do Stock: o artigo aberto, ou, sem nenhum, o que precisa de atenção. */
-export function Detalhe({ id, varianteInicial, acaoInicial, fechar, onAbrir, avisar }: {
-  id: string | null; varianteInicial?: string; acaoInicial?: Acao;
+/** A seta que esconde e mostra o painel da direita: no mesmo sítio, aberto ou fechado. */
+export function BotaoPainel({ aberto, onClick }: { aberto: boolean; onClick: () => void }) {
+  const I = aberto ? RiArrowRightDoubleLine : RiArrowLeftDoubleLine;
+  return (
+    <button type="button" onClick={onClick} aria-expanded={aberto} aria-label={aberto ? 'Esconder o painel' : 'Mostrar o painel'} title={aberto ? 'Esconder o painel' : 'Mostrar o painel'}
+      className="group grid size-10 place-items-center rounded-md text-tinta-3 transition-colors hover:bg-fundo-2 hover:text-tinta">
+      <I aria-hidden className={cx('size-5 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)]', aberto ? 'group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5')} />
+    </button>
+  );
+}
+
+export function Detalhe({ id, varianteInicial, acaoInicial, fechar, onAbrir, avisar, esconder }: {
+  id: string | null; varianteInicial?: string; acaoInicial?: Acao; esconder: () => void;
   fechar: () => void; onAbrir: (id: string, varianteId?: string, acao?: Acao) => void; avisar: (t: string) => void;
 }) {
   const { estado } = useStock();
   const a = estado.artigos.find((x) => x.id === id);
   return (
     <aside aria-label={a ? `Artigo: ${nomeCompleto(a)}` : 'O que precisa de atenção'}
-      className="border-s border-linha bg-fundo lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto">
+      className="min-w-0 border-s border-linha bg-fundo lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto">
+      <div className="px-2 pt-3"><BotaoPainel aberto onClick={esconder} /></div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={a ? `${a.id}:${varianteInicial ?? ''}:${acaoInicial ?? ''}` : 'atencao'}
@@ -40,7 +52,7 @@ function Atencao({ onAbrir }: { onAbrir: (id: string, varianteId?: string, acao?
   const { estado } = useStock();
   const faltas = useMemo(() => ruturas(estado), [estado]);
   return (
-    <div className="px-6 py-6">
+    <div className="px-6 pt-2 pb-6">
       <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.01em]">
         {faltas.length ? <RiAlertLine aria-hidden className="size-5 text-falta" /> : <RiCheckboxCircleLine aria-hidden className="size-5 text-entrou" />}
         O que precisa de atenção
@@ -104,14 +116,14 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   };
   const quem = mota ? 'unidade' : tam;
   const rotuloFinal = !v ? (mota ? 'Escolhe a unidade' : 'Escolhe um tamanho')
-    : delta < 0 ? `Vender ${-delta} × ${quem}` : delta > 0 ? `Repor ${delta} × ${quem}` : 'Usa − para vender ou + para repor';
+    : delta < 0 ? `Vender ${-delta} × ${quem}` : delta > 0 ? `Repor ${delta} × ${quem}` : 'Usa − ou +';
 
   return (
     <div className="flex flex-col">
-      <header className="px-6 pt-6">
+      <header className="px-6 pt-2">
         <div className="relative">
           <img src={a.foto} alt="" className={cx('aspect-[4/3] w-full rounded-xl bg-fundo-2 object-cover', stockTotal(a) === 0 && 'opacity-60 grayscale')} />
-          <button type="button" onClick={fechar} aria-label="Fechar artigo" title="Fechar (Esc)" className="group absolute start-2 top-2 grid size-10 place-items-center rounded-full bg-papel/75 text-tinta backdrop-blur-sm transition-colors hover:bg-papel">
+          <button type="button" onClick={fechar} aria-label="Fechar artigo" title="Fechar (Esc)" className="group absolute end-2 top-2 grid size-10 place-items-center rounded-full bg-papel/75 text-tinta backdrop-blur-sm transition-colors hover:bg-papel">
             <RiArrowRightSLine aria-hidden className="size-6 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover:translate-x-0.5" />
           </button>
         </div>
@@ -174,36 +186,31 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
       </section>
 
       <section className="mx-6 mt-6 flex flex-col gap-3 rounded-xl border border-linha-forte bg-papel p-4" aria-label="Registar">
-        <div className={cx('flex items-center gap-2', !v && 'opacity-50')}>
-          <button type="button" onClick={() => mudar(-1)} disabled={!v || (v.stock + delta) <= 0} aria-label="Menos um (vender)"
-            className="grid size-14 shrink-0 place-items-center rounded-lg border border-linha-forte bg-papel text-2xl text-tinta transition-[background-color,transform] duration-150 hover:bg-fundo active:scale-95 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:active:scale-100">−</button>
-          <div aria-live="polite" className={cx('flex h-14 flex-1 items-center justify-center gap-2 rounded-lg transition-colors duration-200',
-            delta < 0 ? 'bg-falta-fundo text-falta' : delta > 0 ? 'bg-[#e3f1e7] text-entrou' : 'bg-fundo-2 text-tinta-3')}>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span key={delta === 0 ? 'zero' : delta < 0 ? 'menos' : 'mais'} initial={{ opacity: 0, y: delta < 0 ? -10 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                transition={{ duration: 0.18, ease: CURVA }} className="flex items-center gap-1.5">
-                {delta < 0 && <RiArrowDownLine aria-hidden className="size-6" />}
-                {delta > 0 && <RiArrowUpLine aria-hidden className="size-6" />}
-              </motion.span>
+        <div className={cx('flex h-14 items-stretch overflow-hidden rounded-lg border border-linha-forte bg-papel', !v && 'opacity-60')}>
+          <button type="button" onClick={() => mudar(-1)} disabled={!v || v.stock + delta <= 0} aria-label="Menos um (vender)"
+            className="w-16 shrink-0 text-2xl text-tinta transition-colors hover:bg-fundo active:bg-fundo-2 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:hover:bg-transparent">−</button>
+          <div aria-live="polite" className="flex flex-1 items-center justify-center gap-1.5 border-x border-linha">
+            <NumeroStock valor={v ? v.stock + delta : 0} className={cx('text-2xl font-semibold', !v && 'text-tinta-3')} />
+            <AnimatePresence initial={false}>
+              {delta !== 0 && (
+                <motion.span key={delta < 0 ? 'menos' : 'mais'} initial={{ opacity: 0, y: delta < 0 ? -6 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18, ease: CURVA }} className={cx('flex items-center', delta < 0 ? 'text-falta' : 'text-entrou')}>
+                  {delta < 0 ? <RiArrowDownLine aria-hidden className="size-4" /> : <RiArrowUpLine aria-hidden className="size-4" />}
+                  <span className="sr-only">{delta < 0 ? `a vender ${-delta}` : `a repor ${delta}`}</span>
+                </motion.span>
+              )}
             </AnimatePresence>
-            <span className="num text-2xl font-semibold">{delta === 0 ? '0' : Math.abs(delta)}</span>
-            <span className="sr-only">{delta < 0 ? 'a vender' : delta > 0 ? 'a repor' : ''}</span>
           </div>
           <button type="button" onClick={() => mudar(1)} disabled={!v} aria-label="Mais um (repor)"
-            className="grid size-14 shrink-0 place-items-center rounded-lg border border-linha-forte bg-papel text-2xl text-tinta transition-[background-color,transform] duration-150 hover:bg-fundo active:scale-95 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:active:scale-100">+</button>
+            className="w-16 shrink-0 text-2xl text-tinta transition-colors hover:bg-fundo active:bg-fundo-2 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:hover:bg-transparent">+</button>
         </div>
-        <button type="button" disabled={!v || delta === 0} onClick={confirmar}
-          className={cx('inline-flex h-14 items-center justify-center gap-2 rounded-md px-5 text-[17px] font-medium transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100',
-            delta < 0 ? 'bg-falta text-papel hover:brightness-110' : delta > 0 ? 'bg-entrou text-papel hover:brightness-110' : 'bg-fundo-2 text-tinta-3')}>
-          {delta < 0 && <RiArrowDownLine aria-hidden className="size-[18px]" />}
-          {delta > 0 && <RiArrowUpLine aria-hidden className="size-[18px]" />}
+        <Botao tipo="principal" grande disabled={!v || delta === 0} onClick={confirmar}>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span key={rotuloFinal} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16, ease: CURVA }}>
               {rotuloFinal}
             </motion.span>
           </AnimatePresence>
-        </button>
-        {v && delta !== 0 && <p className="text-sm text-tinta-2">Fica com <span className={cx('num font-semibold', delta < 0 ? 'text-falta' : 'text-entrou')}>{v.stock + delta}</span> (tem {v.stock}).</p>}
+        </Botao>
       </section>
 
       {v && <Corrigir key={v.id} a={a} v={v} avisar={avisar} />}
