@@ -7,11 +7,9 @@ trocam-se pelas fotos da loja (mesmo nome de ficheiro, ou mudar `foto(...)` em `
 | id | fotógrafo |
 | --- | --- |
 | 1603465835274-19668cf946ac | Maarten van den Heuvel |
-| 1649027738807-5a0d9fedf6ae | Sam Carter |
 | 1607091083645-31f4e28dc9af | Stefan Lehner |
 | 1773186704015-61ecf611a3cd | Dariy P. |
 | 1790679959430-f85af306db99 | Theo Lonic |
-| 1644879796743-32f929189b81 | Mario Amé |
 | 1771497747349-0fe730c0c830 | Ingo W. Dühring |
 | 1780078395832-35eaff537982 | Andrés Dallimonti |
 | 1781203643735-b1cc23f01750 | Ronnzy Moto |
@@ -29,3 +27,8 @@ trocam-se pelas fotos da loja (mesmo nome de ficheiro, ou mudar `foto(...)` em `
 | 1725387023639-28e9a42a83b1 | Anthony Massaro |
 | 1608256246200-53e635b5b65f | Zac Wolff |
 | 1605812860427-4024433a70fd | Maxim Hopman |
+| 1753080137603-49fbb727d5c3 | Madeline Liu |
+| 1753080172775-076b83f46e06 | Madeline Liu |
+| 1576157874339-403eaeeac64b | Levi Stute |
+| 1605732440685-d0654d81aa30 | mostafa mahmoudi |
+| 1638609348722-aa2a3a67db26 | Noah Smith |

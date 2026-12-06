@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownSLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine } from '@remixicon/react';
+import { RiAlertLine, RiArrowDownSLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine, RiSidebarFoldLine, RiSidebarUnfoldLine } from '@remixicon/react';
 import { procurar, stockParado, stockTotal } from '@/dados/motor';
 import type { Artigo } from '@/dados/tipos';
 import { useStock } from '@/estado';
@@ -19,8 +19,10 @@ const emFalta = (a: Artigo) => a.variantes.filter((v) => v.stock < v.minimo);
  * A montra do Stock: procura, filtros e as fotos,
  * do artigo com menos stock para o que tem mais. Tocar num artigo abre-o à direita.
  */
-export function Montra({ aberto, onAbrir, filtroInicial }: {
+export function Montra({ aberto, onAbrir, filtroInicial, painel, alternarPainel }: {
   aberto: string | null;
+  painel: boolean;
+  alternarPainel: () => void;
   onAbrir: (id: string, varianteId?: string, acao?: Acao) => void;
   filtroInicial?: Filtro;
 }) {
@@ -88,6 +90,11 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
             })}
           </div>
           <FiltroCategoria valor={cat} onChange={setCat} contagens={porCat} />
+          <button type="button" onClick={alternarPainel} aria-pressed={painel} title={painel ? 'Esconder o painel da direita' : 'Mostrar o painel da direita'}
+            className="ms-auto inline-flex h-11 items-center gap-1.5 rounded-lg border border-linha-forte px-3 font-medium text-tinta-2 transition-colors hover:border-tinta hover:text-tinta">
+            {painel ? <RiSidebarFoldLine aria-hidden className="size-[18px] -scale-x-100" /> : <RiSidebarUnfoldLine aria-hidden className="size-[18px] -scale-x-100" />}
+            {painel ? 'Esconder painel' : 'Mostrar painel'}
+          </button>
         </div>
       </div>
 

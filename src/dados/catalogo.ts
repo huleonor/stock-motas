@@ -25,11 +25,9 @@ const tam = (lista: string[], cor: string, stock: number[], min = 2): [string, n
 const DEFS: Def[] = [
   // Motas novas
   { tipo: 'nova', marca: 'Honda', nome: 'CB125F', categoria: 'Naked', detalhe: '125 cc · carta B', preco: 3290, foto: foto('1603465835274-19668cf946ac'), fornecedor: 'Honda Portugal', vars: [['Vermelho', 1, 2], ['Preto', 2, 2], ['Cinzento', 2, 1]], peso: 5 },
-  { tipo: 'nova', marca: 'Honda', nome: 'CB500 Hornet', categoria: 'Naked', detalhe: '471 cc · A2', preco: 6990, foto: foto('1649027738807-5a0d9fedf6ae'), fornecedor: 'Honda Portugal', vars: [['Branco', 1, 1], ['Preto', 1, 1]], peso: 2 },
   { tipo: 'nova', marca: 'Yamaha', nome: 'MT-07', categoria: 'Naked', detalhe: '689 cc · A2 limitável', preco: 8490, foto: foto('1607091083645-31f4e28dc9af'), fornecedor: 'Yamaha Motor Portugal', vars: [['Icon Blue', 1, 1], ['Tech Black', 2, 1]], peso: 3 },
   { tipo: 'nova', marca: 'Yamaha', nome: 'MT-09', categoria: 'Naked', detalhe: '890 cc', preco: 10990, foto: foto('1773186704015-61ecf611a3cd'), fornecedor: 'Yamaha Motor Portugal', vars: [['Tech Black', 1, 1]], peso: 1 },
   { tipo: 'nova', marca: 'Kawasaki', nome: 'Z900', categoria: 'Naked', detalhe: '948 cc', preco: 10490, foto: foto('1790679959430-f85af306db99'), fornecedor: 'Kawasaki Portugal', vars: [['Metallic Spark Black', 1, 1], ['Candy Lime Green', 0, 1]], peso: 1 },
-  { tipo: 'nova', marca: 'KTM', nome: '390 Duke', categoria: 'Naked', detalhe: '399 cc · A2', preco: 6190, foto: foto('1644879796743-32f929189b81'), fornecedor: 'KTM Portugal', vars: [['Laranja', 2, 1]], peso: 1 },
   // Motas usadas — uma unidade cada
   { tipo: 'usada', marca: 'Kawasaki', nome: 'Z650 · 2021', categoria: 'Usadas', detalhe: '2021 · 18 400 km', preco: 5900, foto: foto('1771497747349-0fe730c0c830'), fornecedor: 'Retoma', vars: [['Quadro JKAER650…1182', 1, 0]], peso: 0 },
   { tipo: 'usada', marca: 'Suzuki', nome: 'SV650 · 2017', categoria: 'Usadas', detalhe: '2017 · 31 200 km', preco: 4990, foto: foto('1780078395832-35eaff537982'), fornecedor: 'Retoma', vars: [['Quadro JS1VP56…0447', 1, 0]], peso: 0 },
@@ -41,6 +39,10 @@ const DEFS: Def[] = [
   { tipo: 'equip', marca: 'Nolan', nome: 'Capacete N70-2 X', categoria: 'Capacetes', detalhe: 'Crossover', preco: 269, foto: foto('1494030575520-dd03dd6aeb04'), fornecedor: 'Nolan Ibérica', vars: tam(TAM_CAP, 'Branco', [2, 1, 2, 3, 1, 1], 1), peso: 3 },
   { tipo: 'equip', marca: 'LS2', nome: 'Capacete Stream II', categoria: 'Capacetes', detalhe: 'Integral · entrada de gama', preco: 129, foto: foto('1707406823823-2cfd35ac241e'), fornecedor: 'Nolan Ibérica', vars: tam(TAM_CAP, 'Preto/Vermelho', [3, 4, 5, 4, 2, 1], 2), peso: 9 },
   // Luvas
+  { tipo: 'equip', marca: 'Scorpion', nome: 'Capacete EXO-520', categoria: 'Capacetes', detalhe: 'Integral · pala solar', preco: 219, foto: foto('1753080137603-49fbb727d5c3'), fornecedor: 'Motocard Distribuição', vars: tam(TAM_CAP, 'Preto mate', [1, 2, 3, 3, 2, 1], 1), peso: 7 },
+  { tipo: 'equip', marca: 'Shark', nome: 'Capacete Ridill 2', categoria: 'Capacetes', detalhe: 'Integral · cidade', preco: 159, foto: foto('1753080172775-076b83f46e06'), fornecedor: 'Shark Ibérica', vars: tam(TAM_CAP, 'Preto', [2, 2, 1, 3, 2, 0], 1), peso: 6 },
+  { tipo: 'equip', marca: 'Nolan', nome: 'Capacete N21 Visor', categoria: 'Capacetes', detalhe: 'Jet · vintage', preco: 189, foto: foto('1576157874339-403eaeeac64b'), fornecedor: 'Nolan Ibérica', vars: tam(TAM_CAP, 'Vermelho', [1, 1, 2, 2, 1, 1], 1), peso: 4 },
+
   { tipo: 'equip', marca: 'Alpinestars', nome: 'Luvas SP-8 v3', categoria: 'Luvas', detalhe: 'Pele · verão', preco: 59, foto: foto('1792591965213-0df73aff658d'), fornecedor: 'Alpinestars Ibérica', vars: tam(TAM_LUV, 'Preto', [5, 6, 1, 3, 0], 4), peso: 23 },
   { tipo: 'equip', marca: 'Spidi', nome: 'Luvas Rainshield', categoria: 'Luvas', detalhe: 'Impermeáveis · inverno', preco: 59, foto: foto('1679224636670-3c77124fcdf6'), fornecedor: 'Spidi Portugal', vars: [['XS · Preto', 6, 1], ...tam(TAM_LUV, 'Preto', [2, 3, 3, 2, 1], 2)], peso: 6 },
   { tipo: 'equip', marca: 'Dainese', nome: 'Luvas Carbon 4', categoria: 'Luvas', detalhe: 'Pele · racing', preco: 179, foto: foto('1642850470069-769d2dcc85f8'), fornecedor: 'Dainese Portugal', vars: tam(TAM_LUV, 'Preto/Amarelo', [1, 2, 2, 1, 1], 1), peso: 4 },
@@ -52,6 +54,8 @@ const DEFS: Def[] = [
   { tipo: 'equip', marca: 'TCX', nome: 'Botas Street 3 WP', categoria: 'Botas', detalhe: 'Urbanas · impermeáveis', preco: 179, foto: foto('1725387023639-28e9a42a83b1'), fornecedor: 'Motocard Distribuição', vars: tam(TAM_BOT, 'Preto', [2, 3, 2, 0, 1, 1], 2), peso: 8 },
   { tipo: 'equip', marca: 'Alpinestars', nome: 'Botas SMX-6 v2', categoria: 'Botas', detalhe: 'Desportivas', preco: 299, foto: foto('1608256246200-53e635b5b65f'), fornecedor: 'Alpinestars Ibérica', vars: tam(TAM_BOT, 'Preto/Branco', [1, 1, 2, 1, 1, 0], 1), peso: 3 },
   { tipo: 'equip', marca: 'Forma', nome: 'Botas Adventure', categoria: 'Botas', detalhe: 'Trail · couro', preco: 239, foto: foto('1605812860427-4024433a70fd'), fornecedor: 'Motocard Distribuição', vars: tam(TAM_BOT, 'Castanho', [1, 2, 2, 2, 1, 1], 1), peso: 2 },
+  { tipo: 'equip', marca: 'Stylmartin', nome: 'Botas Urban Zip', categoria: 'Botas', detalhe: 'Cano curto · couro', preco: 149, foto: foto('1605732440685-d0654d81aa30'), fornecedor: 'Motocard Distribuição', vars: tam(TAM_BOT, 'Preto', [1, 2, 2, 3, 1, 1], 1), peso: 6 },
+  { tipo: 'equip', marca: 'Falco', nome: 'Botas Aviator 3', categoria: 'Botas', detalhe: 'Vintage · couro', preco: 229, foto: foto('1638609348722-aa2a3a67db26'), fornecedor: 'Motocard Distribuição', vars: tam(TAM_BOT, 'Castanho', [0, 1, 2, 2, 1, 0], 1), peso: 3 },
 ];
 
 /** variantes que nunca vendem no histórico, para haver stock parado */

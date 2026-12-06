@@ -6,6 +6,6 @@ dar por fechado. Português de Portugal na interface. Dados de demonstração: n
 
 - Sem biblioteca de componentes: as peças estão em `src/componentes/` (`ui.tsx` tem os botões, o − n + e
   o aviso). Um ecrã novo usa estas peças e os tokens de `src/index.css`, nunca cores soltas.
-- Um ecrã só para o trabalho do balcão: o Stock (`Montra` à esquerda, `Detalhe` à direita). Vender, repor e
+- Um ecrã só para o trabalho do balcão: o Stock (`Montra` à esquerda, `Detalhe` à direita, que se esconde com «Esconder painel»). Vender, repor e
   corrigir fazem-se no artigo aberto; não há ecrãs à parte para vender ou receber.
 - O logótipo oficial liga-se em `LOGO_OFICIAL`, em `src/App.tsx` (o ficheiro vai para `public/`).

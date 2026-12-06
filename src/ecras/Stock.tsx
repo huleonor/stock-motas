@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { CURVA } from '@/componentes/movimento';
 import { Montra, type Acao, type Filtro } from '@/componentes/Montra';
 import { Detalhe } from '@/componentes/Detalhe';
 
 /** O ecrã único: a montra à esquerda, o artigo aberto à direita (vender, repor, corrigir). */
 export function Stock({ params, avisar }: { params: URLSearchParams; avisar: (t: string) => void }) {
   const [aberto, setAberto] = useState<{ id: string; variante?: string; acao?: Acao } | null>(null);
-  const abrir = useCallback((id: string, variante?: string, acao?: Acao) => setAberto({ id, variante, acao }), []);
+  // o painel da direita esconde-se para a montra ocupar o ecrã todo; abrir um artigo volta a mostrá-lo
+  const [painel, setPainel] = useState(() => localStorage.getItem('stock-motas:painel') !== 'fechado');
+  useEffect(() => { try { localStorage.setItem('stock-motas:painel', painel ? 'aberto' : 'fechado'); } catch { /* sem armazenamento */ } }, [painel]);
+  const abrir = useCallback((id: string, variante?: string, acao?: Acao) => { setAberto({ id, variante, acao }); setPainel(true); }, []);
 
   // vindo do Resumo: um artigo, ou o filtro «Em falta»
   useEffect(() => {
@@ -15,13 +20,20 @@ export function Stock({ params, avisar }: { params: URLSearchParams; avisar: (t:
   const filtro = (params.get('filtro') as Filtro | null) ?? undefined;
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,1fr)_440px]">
+    <div className={painel ? 'grid lg:grid-cols-[minmax(0,1fr)_440px]' : 'grid'}>
       <h1 className="sr-only">Stock</h1>
       <div className="px-8 pt-6 pb-16">
-        <Montra aberto={aberto?.id ?? null} onAbrir={abrir} filtroInicial={filtro} />
+        <Montra aberto={painel ? aberto?.id ?? null : null} onAbrir={abrir} filtroInicial={filtro} painel={painel} alternarPainel={() => setPainel((x) => !x)} />
       </div>
-      <Detalhe id={aberto?.id ?? null} varianteInicial={aberto?.variante} acaoInicial={aberto?.acao}
-        fechar={() => setAberto(null)} onAbrir={abrir} avisar={avisar} />
+      <AnimatePresence initial={false}>
+        {painel && (
+          <motion.div key="painel" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0 } }}
+            transition={{ duration: 0.24, ease: CURVA }} className="lg:sticky lg:top-16 lg:self-start">
+            <Detalhe id={aberto?.id ?? null} varianteInicial={aberto?.variante} acaoInicial={aberto?.acao}
+              fechar={() => setAberto(null)} onAbrir={abrir} avisar={avisar} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -3,12 +3,17 @@ import { gerarEstado } from './dados/catalogo';
 import { aplicarContagem, movimentar, type Linha } from './dados/motor';
 import type { Estado } from './dados/tipos';
 
-const CHAVE = 'stock-motas:v1';
+const CHAVE = 'stock-motas:v2';
 
 function carregar(): Estado {
   try {
     const s = localStorage.getItem(CHAVE);
-    if (s) return JSON.parse(s) as Estado;
+    if (s) {
+      // as fotos vêm sempre do catálogo: um estado guardado antes de uma troca de fotos não fica sem imagens
+      const guardado = JSON.parse(s) as Estado;
+      const fotos = new Map(gerarEstado().artigos.map((a) => [a.id, a.foto]));
+      return { ...guardado, artigos: guardado.artigos.map((a) => ({ ...a, foto: fotos.get(a.id) ?? a.foto })) };
+    }
   } catch { /* começa do zero */ }
   return gerarEstado();
 }
