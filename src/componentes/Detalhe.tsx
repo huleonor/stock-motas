@@ -79,6 +79,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   const [acao, setAcao] = useState<Acao>(acaoInicial ?? 'venda');
   const [qtd, setQtd] = useState(1);
   const [verMovs, setVerMovs] = useState(false);
+  const [verPreco, setVerPreco] = useState(false);
   const [feito, setFeito] = useState(0); // cada registo faz o tamanho e o número reagirem
   const v = a.variantes.find((x) => x.id === varId);
   const mota = a.tipo !== 'equip';
@@ -104,22 +105,35 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
 
   return (
     <div className="flex flex-col">
-      <header className="flex items-start gap-4 px-6 pt-6">
-        <Foto artigo={a} tamanho={136} className="rounded-xl" />
-        <div className="min-w-0 flex-1">
-          <h2 className="pt-1 text-xl leading-tight font-semibold tracking-[-0.01em]">{nomeCompleto(a)}</h2>
-          <p className="text-tinta-2">{a.tipo === 'equip' ? `${a.categoria} · ${a.detalhe}` : a.detalhe}</p>
-          <p className="mt-3 flex items-baseline gap-1.5">
+      <header className="px-6 pt-6">
+        <div className="relative">
+          <img src={a.foto} alt="" className={cx('aspect-[4/3] w-full rounded-xl bg-fundo-2 object-cover', stockTotal(a) === 0 && 'opacity-60 grayscale')} />
+          <button type="button" onClick={fechar} aria-label="Fechar artigo" className="group absolute end-3 top-3 grid size-11 place-items-center rounded-full bg-papel/90 text-tinta-2 shadow-sm backdrop-blur-sm transition-colors hover:bg-papel hover:text-tinta">
+            <RiCloseLine aria-hidden className="size-5 transition-transform duration-200 group-hover:rotate-90" />
+          </button>
+        </div>
+        <div className="mt-4 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-xl leading-tight font-semibold tracking-[-0.01em]">{nomeCompleto(a)}</h2>
+            <p className="text-tinta-2">{a.tipo === 'equip' ? `${a.categoria} · ${a.detalhe}` : a.detalhe}</p>
+          </div>
+          <p className="flex shrink-0 items-baseline gap-1.5">
             <NumeroStock valor={stockTotal(a)} className={cx('text-3xl leading-none font-semibold tracking-[-0.02em]', stockTotal(a) === 0 && 'text-falta')} />
             <span className="text-tinta-2">em stock</span>
           </p>
         </div>
-        <button type="button" onClick={fechar} aria-label="Fechar artigo" className="group -me-2 grid size-11 shrink-0 place-items-center rounded-md text-tinta-2 transition-colors hover:bg-fundo-2 hover:text-tinta">
-          <RiCloseLine aria-hidden className="size-5 transition-transform duration-200 group-hover:rotate-90" />
+        <button type="button" aria-expanded={verPreco} onClick={() => setVerPreco((x) => !x)}
+          className="-ms-2 mt-1 inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm text-tinta-2 transition-colors hover:bg-fundo-2 hover:text-tinta">
+          <RiPriceTag3Line aria-hidden className="size-4" />
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span key={verPreco ? 'p' : 'v'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16, ease: CURVA }}>
+              {verPreco ? <span className="num">{eur(a.preco)} · custo {eur(a.custo)} · {a.fornecedor}</span> : 'Ver preço'}
+            </motion.span>
+          </AnimatePresence>
         </button>
       </header>
 
-      <section className="px-6 pt-6">
+      <section className="px-6 pt-5">
         <h3 className="mb-2 font-semibold">{mota ? 'Unidades' : 'Tamanhos'}</h3>
         <ul className={cx('grid gap-2', mota ? 'grid-cols-1' : 'grid-cols-3')}>
           {a.variantes.map((x, i) => {
@@ -216,7 +230,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
           )}
         </AnimatePresence>
       </section>
-      <p className="flex items-start gap-1.5 px-6 pt-4 pb-8 text-sm text-tinta-3"><RiPriceTag3Line aria-hidden className="mt-0.5 size-4 shrink-0" /><span>Preço {eur(a.preco)} · custo {eur(a.custo)} · {a.fornecedor}. Foto de demonstração.</span></p>
+      <div className="pb-8" />
     </div>
   );
 }

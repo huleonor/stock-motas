@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { RiAlertLine, RiArrowDownSLine, RiBarcodeLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine } from '@remixicon/react';
-import { eur, procurar, stockParado, stockTotal } from '@/dados/motor';
+import { procurar, stockParado, stockTotal } from '@/dados/motor';
 import type { Artigo } from '@/dados/tipos';
 import { useStock } from '@/estado';
 import { ICONE_CATEGORIA } from './icones';
@@ -55,7 +55,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
   const FILTROS: [Filtro, string, number, typeof RiAlertLine][] = [
     ['tudo', 'Tudo', estado.artigos.length, RiLayoutGridLine],
     ['falta', 'Em falta', nFalta, RiAlertLine],
-    ['parado', 'Parado +90 dias', parados.size, RiHourglassLine],
+    ['parado', 'Parado', parados.size, RiHourglassLine],
   ];
   // a montra volta a entrar (em cascata) quando muda o que se está a ver
   const vista = `${cat}|${filtro}|${q.trim()}`;
@@ -203,7 +203,6 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
           </span>
         )}
         <span className="mt-1 line-clamp-2 leading-snug font-medium">{nomeCompleto(a)}</span>
-        <span className="num text-sm text-tinta-3">{eur(a.preco)}</span>
       </span>
     </motion.button>
   );
