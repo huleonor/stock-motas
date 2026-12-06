@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiArrowRightSLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
@@ -6,7 +6,7 @@ import { eur, ruturas, stockTotal } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
 import { useStock } from '@/estado';
 import type { Acao } from './Montra';
-import { Botao, cx, Foto, nomeCompleto, partes, Quantidade } from './ui';
+import { Botao, cx, Foto, nomeCompleto, partes } from './ui';
 
 const TIPO_MOV = { venda: ['Venda', RiArrowDownLine], entrada: ['Reposição', RiArrowUpLine], ajuste: ['Correção', RiEditLine] } as const;
 
@@ -76,8 +76,9 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   const { estado, vender, receber } = useStock();
   const unica = a.variantes.length === 1 ? a.variantes[0].id : undefined;
   const [varId, setVarId] = useState<string | undefined>(varianteInicial ?? unica);
-  const [acao, setAcao] = useState<Acao>(acaoInicial ?? 'venda');
-  const [qtd, setQtd] = useState(1);
+  // um só controlo: − tira (venda), + junta (reposição); começa em 0, ou em +1 quando se vem repor
+  const [delta, setDelta] = useState(acaoInicial === 'repor' && varianteInicial ? 1 : 0);
+  const [ultima, setUltima] = useState<Acao>('venda'); // o último registo, para o tamanho piscar na cor certa
   const [verMovs, setVerMovs] = useState(false);
   const [verPreco, setVerPreco] = useState(false);
   const [feito, setFeito] = useState(0); // cada registo faz o tamanho e o número reagirem
@@ -86,22 +87,24 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
   const tam = v ? partes(v).tam : '';
 
   // um tamanho esgotado só se pode repor; a venda não passa do que há
-  useEffect(() => { if (v && v.stock === 0 && acao === 'venda') setAcao('repor'); }, [v, acao]);
-  useEffect(() => { if (acao === 'venda' && v && qtd > v.stock) setQtd(Math.max(1, v.stock)); }, [acao, v, qtd]);
+  const escolher = (id: string) => { if (id !== varId) { setVarId(id); setDelta(0); } };
+  const mudar = (d: number) => setDelta((x) => Math.max(-(v?.stock ?? 0), x + d));
 
   const movs = useMemo(() => estado.movimentos.filter((m) => m.artigoId === a.id).slice(-6).reverse(), [estado, a.id]);
 
   const confirmar = () => {
-    if (!v) return;
-    const linha = [{ artigoId: a.id, varianteId: v.id, qtd }];
-    if (acao === 'venda') { vender(linha); avisar(`Vendido: ${qtd} × ${nomeCompleto(a)}${mota ? '' : `, ${tam}`}`); }
-    else { receber(linha, 'Reposição'); avisar(`Reposto: ${qtd} × ${nomeCompleto(a)}${mota ? '' : `, ${tam}`}`); }
-    setQtd(1);
-    setFeito((n) => n + 1);
+    if (!v || delta === 0) return;
+    const n = Math.abs(delta);
+    const linha = [{ artigoId: a.id, varianteId: v.id, qtd: n }];
+    const nome = `${n} × ${nomeCompleto(a)}${mota ? '' : `, ${tam}`}`;
+    if (delta < 0) { vender(linha); avisar(`Vendido: ${nome}`); setUltima('venda'); }
+    else { receber(linha, 'Reposição'); avisar(`Reposto: ${nome}`); setUltima('repor'); }
+    setDelta(0);
+    setFeito((x) => x + 1);
   };
-  const podeVender = !!v && v.stock > 0;
+  const quem = mota ? 'unidade' : tam;
   const rotuloFinal = !v ? (mota ? 'Escolhe a unidade' : 'Escolhe um tamanho')
-    : acao === 'venda' ? `Vender ${qtd} × ${mota ? 'unidade' : tam}` : `Repor ${qtd} × ${mota ? 'unidade' : tam}`;
+    : delta < 0 ? `Vender ${-delta} × ${quem}` : delta > 0 ? `Repor ${delta} × ${quem}` : 'Usa − para vender ou + para repor';
 
   return (
     <div className="flex flex-col">
@@ -141,7 +144,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
             const sel = x.id === varId;
             return (
               <li key={x.id} className="group/l relative">
-                <motion.button type="button" aria-pressed={sel} onClick={() => setVarId(x.id)}
+                <motion.button type="button" aria-pressed={sel} onClick={() => escolher(x.id)}
                   aria-label={`${t}: ${x.stock} em stock, mínimo ${x.minimo}`}
                   whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}
                   animate={sel && feito ? { scale: [1, 1.05, 1] } : { scale: 1 }}
@@ -151,7 +154,7 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
                     sel ? 'border-tinta bg-papel ring-1 ring-tinta' : 'border-linha-forte bg-papel hover:border-tinta hover:bg-fundo-2/60 hover:shadow-[0_6px_16px_-10px_rgb(27_26_24/0.4)]')}>
                   {sel && feito > 0 && (
                     <motion.span aria-hidden initial={{ opacity: 0.55 }} animate={{ opacity: 0 }} transition={{ duration: 0.7, ease: CURVA }}
-                      className={cx('pointer-events-none absolute inset-0 rounded-[inherit]', acao === 'venda' ? 'bg-fundo-2' : 'bg-[#dff1e5]')} />
+                      className={cx('pointer-events-none absolute inset-0 rounded-[inherit]', ultima === 'venda' ? 'bg-falta-fundo' : 'bg-[#dff1e5]')} />
                   )}
                   <span className="flex w-full items-baseline justify-between gap-2">
                     <span className={cx('truncate font-semibold', !mota && 'text-lg')}>{t}</span>
@@ -171,30 +174,36 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
       </section>
 
       <section className="mx-6 mt-6 flex flex-col gap-3 rounded-xl border border-linha-forte bg-papel p-4" aria-label="Registar">
-        <div className="grid grid-cols-2 rounded-lg bg-fundo-2 p-1" role="group" aria-label="O que fazer">
-          {([['venda', 'Registar venda', RiArrowDownLine], ['repor', 'Repor stock', RiArrowUpLine]] as const).map(([id, nome, I]) => (
-            <button key={id} type="button" aria-pressed={acao === id} onClick={() => setAcao(id)} disabled={id === 'venda' && !!v && !podeVender}
-              className={cx('relative inline-flex h-11 items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:text-tinta-3',
-                acao === id ? 'text-tinta' : 'text-tinta-2 hover:text-tinta')}>
-              {acao === id && <motion.span layoutId="acao-ativa" className="absolute inset-0 rounded-md bg-papel shadow-[0_1px_3px_rgb(27_26_24/0.14)]" transition={{ duration: 0.26, ease: CURVA }} />}
-              <I aria-hidden className="relative size-[18px]" /> <span className="relative">{nome}</span>
-            </button>
-          ))}
+        <div className={cx('flex items-center gap-2', !v && 'opacity-50')}>
+          <button type="button" onClick={() => mudar(-1)} disabled={!v || (v.stock + delta) <= 0} aria-label="Menos um (vender)"
+            className="grid size-14 shrink-0 place-items-center rounded-lg border border-linha-forte bg-papel text-2xl text-tinta transition-[background-color,transform] duration-150 hover:bg-fundo active:scale-95 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:active:scale-100">−</button>
+          <div aria-live="polite" className={cx('flex h-14 flex-1 items-center justify-center gap-2 rounded-lg transition-colors duration-200',
+            delta < 0 ? 'bg-falta-fundo text-falta' : delta > 0 ? 'bg-[#e3f1e7] text-entrou' : 'bg-fundo-2 text-tinta-3')}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span key={delta === 0 ? 'zero' : delta < 0 ? 'menos' : 'mais'} initial={{ opacity: 0, y: delta < 0 ? -10 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: CURVA }} className="flex items-center gap-1.5">
+                {delta < 0 && <RiArrowDownLine aria-hidden className="size-6" />}
+                {delta > 0 && <RiArrowUpLine aria-hidden className="size-6" />}
+              </motion.span>
+            </AnimatePresence>
+            <span className="num text-2xl font-semibold">{delta === 0 ? '0' : Math.abs(delta)}</span>
+            <span className="sr-only">{delta < 0 ? 'a vender' : delta > 0 ? 'a repor' : ''}</span>
+          </div>
+          <button type="button" onClick={() => mudar(1)} disabled={!v} aria-label="Mais um (repor)"
+            className="grid size-14 shrink-0 place-items-center rounded-lg border border-linha-forte bg-papel text-2xl text-tinta transition-[background-color,transform] duration-150 hover:bg-fundo active:scale-95 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:active:scale-100">+</button>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-tinta-2">Quantidade</span>
-          <span className="ms-auto">
-            <Quantidade rotulo="Quantidade" valor={qtd} max={acao === 'venda' && v ? Math.max(1, v.stock) : undefined} onChange={setQtd} />
-          </span>
-        </div>
-        <Botao tipo="principal" grande icone={!v ? undefined : acao === 'venda' ? RiArrowDownLine : RiArrowUpLine} disabled={!v || (acao === 'venda' && !podeVender)} onClick={confirmar}>
+        <button type="button" disabled={!v || delta === 0} onClick={confirmar}
+          className={cx('inline-flex h-14 items-center justify-center gap-2 rounded-md px-5 text-[17px] font-medium transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100',
+            delta < 0 ? 'bg-falta text-papel hover:brightness-110' : delta > 0 ? 'bg-entrou text-papel hover:brightness-110' : 'bg-fundo-2 text-tinta-3')}>
+          {delta < 0 && <RiArrowDownLine aria-hidden className="size-[18px]" />}
+          {delta > 0 && <RiArrowUpLine aria-hidden className="size-[18px]" />}
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span key={rotuloFinal} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16, ease: CURVA }}>
               {rotuloFinal}
             </motion.span>
           </AnimatePresence>
-        </Botao>
-        {v && <p className="text-sm text-tinta-3">{acao === 'venda' ? `Fica com ${Math.max(0, v.stock - qtd)}.` : `Fica com ${v.stock + qtd}.`}</p>}
+        </button>
+        {v && delta !== 0 && <p className="text-sm text-tinta-2">Fica com <span className={cx('num font-semibold', delta < 0 ? 'text-falta' : 'text-entrou')}>{v.stock + delta}</span> (tem {v.stock}).</p>}
       </section>
 
       {v && <Corrigir key={v.id} a={a} v={v} avisar={avisar} />}
