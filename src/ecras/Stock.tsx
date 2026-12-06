@@ -17,12 +17,21 @@ export function Stock({ params, avisar }: { params: URLSearchParams; avisar: (t:
     const id = params.get('artigo');
     if (id) abrir(id);
   }, [params, abrir]);
+  // fechar o artigo: Esc, ou um clique num sítio vazio da montra (fora das fotos, da procura e dos filtros)
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) setAberto(null); };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
+  const cliqueFora = (e: React.MouseEvent) => {
+    if (!(e.target as HTMLElement).closest('button, input, label, a, [role="menu"]')) setAberto(null);
+  };
   const filtro = (params.get('filtro') as Filtro | null) ?? undefined;
 
   return (
     <div className={painel ? 'grid lg:grid-cols-[minmax(0,1fr)_440px]' : 'grid'}>
       <h1 className="sr-only">Stock</h1>
-      <div className="px-8 pt-6 pb-16">
+      <div className="px-8 pt-6 pb-16" onClick={cliqueFora}>
         <Montra aberto={painel ? aberto?.id ?? null : null} onAbrir={abrir} filtroInicial={filtro} painel={painel} alternarPainel={() => setPainel((x) => !x)} />
       </div>
       <AnimatePresence initial={false}>

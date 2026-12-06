@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownSLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiSearchLine, RiSidebarFoldLine, RiSidebarUnfoldLine } from '@remixicon/react';
+import { RiAlertLine, RiArrowDownSLine, RiCheckLine, RiFilter3Line, RiHourglassLine, RiLayoutGridLine, RiArrowRightSLine, RiSearchLine } from '@remixicon/react';
 import { procurar, stockParado, stockTotal } from '@/dados/motor';
 import type { Artigo } from '@/dados/tipos';
 import { useStock } from '@/estado';
@@ -90,10 +90,9 @@ export function Montra({ aberto, onAbrir, filtroInicial, painel, alternarPainel 
             })}
           </div>
           <FiltroCategoria valor={cat} onChange={setCat} contagens={porCat} />
-          <button type="button" onClick={alternarPainel} aria-pressed={painel} title={painel ? 'Esconder o painel da direita' : 'Mostrar o painel da direita'}
-            className="ms-auto inline-flex h-11 items-center gap-1.5 rounded-lg border border-linha-forte px-3 font-medium text-tinta-2 transition-colors hover:border-tinta hover:text-tinta">
-            {painel ? <RiSidebarFoldLine aria-hidden className="size-[18px] -scale-x-100" /> : <RiSidebarUnfoldLine aria-hidden className="size-[18px] -scale-x-100" />}
-            {painel ? 'Esconder painel' : 'Mostrar painel'}
+          <button type="button" onClick={alternarPainel} aria-expanded={painel} aria-label={painel ? 'Esconder o painel' : 'Mostrar o painel'} title={painel ? 'Esconder o painel' : 'Mostrar o painel'}
+            className="group ms-auto grid size-11 place-items-center rounded-lg text-tinta-3 transition-colors hover:bg-fundo-2 hover:text-tinta">
+            <RiArrowRightSLine aria-hidden className={cx('size-6 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)]', painel ? 'group-hover:translate-x-0.5' : 'rotate-180 group-hover:-translate-x-0.5')} />
           </button>
         </div>
       </div>

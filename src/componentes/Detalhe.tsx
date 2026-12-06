@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiCloseLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
+import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiArrowRightSLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
 import { eur, ruturas, stockTotal } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
@@ -108,8 +108,8 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
       <header className="px-6 pt-6">
         <div className="relative">
           <img src={a.foto} alt="" className={cx('aspect-[4/3] w-full rounded-xl bg-fundo-2 object-cover', stockTotal(a) === 0 && 'opacity-60 grayscale')} />
-          <button type="button" onClick={fechar} aria-label="Fechar artigo" className="group absolute end-3 top-3 grid size-11 place-items-center rounded-full bg-papel/90 text-tinta-2 shadow-sm backdrop-blur-sm transition-colors hover:bg-papel hover:text-tinta">
-            <RiCloseLine aria-hidden className="size-5 transition-transform duration-200 group-hover:rotate-90" />
+          <button type="button" onClick={fechar} aria-label="Fechar artigo" title="Fechar (Esc)" className="group absolute start-2 top-2 grid size-10 place-items-center rounded-full bg-papel/75 text-tinta backdrop-blur-sm transition-colors hover:bg-papel">
+            <RiArrowRightSLine aria-hidden className="size-6 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover:translate-x-0.5" />
           </button>
         </div>
         <div className="mt-4 flex items-start justify-between gap-4">
