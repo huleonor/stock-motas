@@ -74,8 +74,6 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
   // o que se escolhe: a cor de uma mota nova, o quadro de uma usada, o tamanho do equipamento
   const um = a.variantes.length === 1;
   const escolha = a.tipo === 'nova' ? (um ? 'Cor' : 'Cores') : a.tipo === 'usada' ? 'Quadro' : (um ? 'Tamanho' : 'Tamanhos');
-  const quem = a.tipo === 'usada' ? 'unidade' : tam;
-  const rotuloFinal = delta < 0 ? `Vender ${-delta} × ${quem}` : delta > 0 ? `Repor ${delta} × ${quem}` : 'Usa − ou +';
 
   return (
     <div className="flex flex-col">
@@ -158,11 +156,7 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
             className="w-16 shrink-0 text-2xl text-tinta transition-colors hover:bg-fundo active:bg-fundo-2 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:hover:bg-transparent">+</button>
         </div>
         <Botao tipo="principal" grande disabled={!v || delta === 0} onClick={confirmar}>
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={rotuloFinal} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16, ease: CURVA }}>
-              {rotuloFinal}
-            </motion.span>
-          </AnimatePresence>
+          Guardar
         </Botao>
       </div>
       </motion.section>
