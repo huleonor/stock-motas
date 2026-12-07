@@ -23,7 +23,7 @@ export function usePainel() {
   return { aberto, abrir, fechar, cliqueFora };
 }
 
-/** O painel entra pela direita; quem o usa dá margem ao conteúdo (lg:pe-[472px]) para nada ficar por baixo. */
+/** O painel entra pela direita, por cima do conteúdo, que não mexe. */
 export function PainelLateral({ aberto, fechar, avisar }: { aberto: Aberto; fechar: () => void; avisar: (t: string) => void }) {
   return (
     <AnimatePresence>

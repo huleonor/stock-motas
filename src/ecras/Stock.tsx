@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { cx } from '@/componentes/ui';
 import { Montra, type Acao, type Filtro } from '@/componentes/Montra';
 import { PainelLateral, usePainel } from '@/componentes/Painel';
 
@@ -17,8 +16,8 @@ export function Stock({ params, avisar }: { params: URLSearchParams; avisar: (t:
   return (
     <div>
       <h1 className="sr-only">Stock</h1>
-      {/* a montra estreita sem mudar o número de colunas: as fotos não trocam de lugar */}
-      <div className={cx('px-8 pt-6 pb-16 transition-[padding] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none', aberto && 'lg:pe-[472px]')} onClick={cliqueFora}>
+      {/* o painel abre por cima: a montra não mexe */}
+      <div className="px-8 pt-6 pb-16" onClick={cliqueFora}>
         <Montra aberto={aberto?.id ?? null} onAbrir={abrir} filtroInicial={filtro} />
       </div>
       <PainelLateral aberto={aberto} fechar={fechar} avisar={avisar} />
