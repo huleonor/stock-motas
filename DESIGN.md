@@ -13,7 +13,7 @@ Uma ferramenta de balcão: branca, sóbria, de leitura imediata. O foco é o **s
 - **Uma paleta**: papel, tinta em três degraus (`tinta`, `tinta-2`, `tinta-3`) e cor só para o estado:
   `falta` (vermelho, esgotado ou abaixo do mínimo), `pouco` (âmbar, poucos ou parado), `entrou` (verde, nos
   movimentos). Os botões principais são tinta cheia.
-- **Letra Manrope** (SIL OFL, em `src/assets/fonts/`), 15px no mínimo, números tabulares (`.num`); Geist Mono só em referências. Artigos em cartões (borda, 4 por linha no ecrã largo).
+- **Letra Manrope** (SIL OFL, em `src/assets/fonts/`), 15px no mínimo, números tabulares (`.num`); Geist Mono só em referências. Artigos em cartões (borda; 4, 5 ou 6 por linha no ecrã largo, à escolha em «Por linha» e guardado no browser; 5 por omissão). O número de stock é o maior do cartão, por baixo do nome.
 - **Números do Resumo à maneira do «stat»** (ideia do daisyUI, desenhada com os nossos tokens, sem a
   biblioteca): cartão com título e ícone à direita, valor a 40px, e por baixo a descrição com a tendência
   só em seta e percentagem (verde a subir, vermelho a descer; sem período anterior, nada). Os blocos do

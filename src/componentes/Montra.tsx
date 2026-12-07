@@ -9,6 +9,20 @@ import { CURVA, NumeroStock } from './movimento';
 import { cx, nomeCompleto, partes } from './ui';
 
 export const CATEGORIAS = ['Tudo', 'Motas', 'Capacetes', 'Casacos', 'Luvas', 'Botas'] as const;
+/** Quantos artigos por linha no ecrã largo; fica guardado no browser. */
+export type Grelha = 4 | 5 | 6;
+const GRELHAS: Grelha[] = [4, 5, 6];
+const CHAVE_GRELHA = 'stock-motas:grelha';
+const COLUNAS: Record<Grelha, string> = {
+  4: 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5',
+  5: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4',
+  6: 'grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3',
+};
+function lerGrelha(): Grelha {
+  const n = Number(localStorage.getItem(CHAVE_GRELHA));
+  return GRELHAS.includes(n as Grelha) ? (n as Grelha) : 5;
+}
+
 const naCategoria = (a: Artigo, c: string) => c === 'Tudo' || (c === 'Motas' ? a.tipo !== 'equip' : a.categoria === c);
 
 export type Filtro = 'tudo' | 'falta' | 'parado';
@@ -55,6 +69,8 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
   ];
   // a montra volta a entrar (em cascata) quando muda o que se está a ver
   const vista = `${cat}|${filtro}|${q.trim()}`;
+  const [grelha, setGrelhaEstado] = useState<Grelha>(lerGrelha);
+  const setGrelha = (g: Grelha) => { setGrelhaEstado(g); localStorage.setItem(CHAVE_GRELHA, String(g)); };
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -88,6 +104,18 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
             })}
           </div>
           <FiltroCategoria valor={cat} onChange={setCat} contagens={porCat} />
+          <div className="ms-auto flex items-center gap-2" role="group" aria-label="Artigos por linha">
+            <span className="flex items-center gap-1.5 text-tinta-2"><RiLayoutGridLine aria-hidden className="size-[18px]" />Por linha</span>
+            <div className="relative flex rounded-lg border border-linha-forte p-0.5">
+              {GRELHAS.map((g) => (
+                <button key={g} type="button" aria-pressed={grelha === g} onClick={() => setGrelha(g)} aria-label={`${g} por linha`}
+                  className={cx('num relative h-10 w-10 rounded-md font-semibold transition-colors duration-150', grelha === g ? 'text-papel' : 'text-tinta-2 hover:text-tinta')}>
+                  {grelha === g && <motion.span layoutId="grelha-ativa" className="absolute inset-0 rounded-md bg-tinta" transition={{ duration: 0.28, ease: CURVA }} />}
+                  <span className="relative">{g}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -96,7 +124,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
           Nada encontrado{q ? ` para «${q}»` : ''}. Experimenta outra palavra ou volta a «Tudo».
         </motion.p>
       ) : (
-        <ul key={vista} className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
+        <ul key={`${vista}|${grelha}`} className={cx('grid', COLUNAS[grelha])}>
           {lista.map((a, i) => (
             <motion.li
               key={a.id}
@@ -106,7 +134,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
               transition={{ duration: 0.3, ease: CURVA, delay: Math.min(i * 0.025, 0.3), layout: { duration: 0.45, ease: CURVA } }}
               className="h-full"
             >
-              <Mosaico artigo={a} aberto={aberto === a.id} onClick={() => onAbrir(a.id)} />
+              <Mosaico artigo={a} grelha={grelha} aberto={aberto === a.id} onClick={() => onAbrir(a.id)} />
             </motion.li>
           ))}
         </ul>
@@ -172,14 +200,15 @@ function FiltroCategoria({ valor, onChange, contagens }: { valor: string; onChan
   );
 }
 
-function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boolean; onClick: () => void }) {
+function Mosaico({ artigo: a, grelha, aberto, onClick }: { artigo: Artigo; grelha: Grelha; aberto: boolean; onClick: () => void }) {
+  const compacto = grelha === 6;
   const total = stockTotal(a);
   const falta = emFalta(a);
   const mota = a.tipo !== 'equip';
   return (
     <motion.button type="button" onClick={onClick} aria-pressed={aberto}
       whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.18, ease: CURVA }}
-      className={cx('group flex h-full w-full flex-col gap-3 rounded-2xl border bg-papel p-2.5 text-start transition-[border-color,box-shadow] duration-200',
+      className={cx('group flex h-full w-full flex-col rounded-2xl border bg-papel text-start', compacto ? 'gap-2 p-2' : 'gap-3 p-2.5', ' transition-[border-color,box-shadow] duration-200',
         aberto ? 'border-tinta ring-1 ring-tinta' : 'border-linha hover:border-linha-forte hover:shadow-[0_14px_30px_-18px_rgb(27_26_24/0.4)]')}>
       <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-fundo-2">
         <img src={a.foto} alt="" className={cx('size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.05]', total === 0 && 'opacity-50 grayscale')} />
@@ -190,12 +219,13 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
           </span>
         )}
       </span>
-      <span className="flex flex-1 flex-col gap-1 px-1.5 pb-1.5">
-        <span className="flex items-baseline gap-1.5">
-          <NumeroStock valor={total} className={cx('text-[28px] leading-none font-bold tracking-[-0.02em]', total === 0 && 'text-falta')} />
-          <span className={cx('text-sm', total === 0 ? 'font-medium text-falta' : 'text-tinta-2')}>{total === 0 ? 'esgotado' : 'em stock'}</span>
+      <span className={cx('flex flex-1 flex-col gap-1', compacto ? 'px-1 pb-1' : 'px-1.5 pb-1.5')}>
+        <span className="line-clamp-2 leading-snug font-semibold" style={{ fontSize: compacto ? 15 : 16 }}>{nomeCompleto(a)}</span>
+        {/* o número de stock é o que se procura: grande, por baixo do nome */}
+        <span className="mt-auto flex items-baseline gap-2 pt-1">
+          <NumeroStock valor={total} className={cx('leading-none font-extrabold tracking-[-0.03em]', grelha === 4 ? 'text-[48px]' : grelha === 5 ? 'text-[42px]' : 'text-[34px]', total === 0 && 'text-falta')} />
+          <span className={cx('text-[15px]', total === 0 ? 'font-semibold text-falta' : 'text-tinta-2')}>{total === 0 ? 'esgotado' : 'em stock'}</span>
         </span>
-        <span className="mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold">{nomeCompleto(a)}</span>
       </span>
     </motion.button>
   );
