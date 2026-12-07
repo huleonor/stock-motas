@@ -18,6 +18,18 @@ const COLUNAS: Record<Grelha, string> = {
   5: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4',
   6: 'grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3',
 };
+const NOME_GRELHA: Record<Grelha, string> = { 4: 'Grelha grande', 5: 'Grelha média', 6: 'Grelha pequena' };
+/** n × n quadradinhos: 2 para a grande, 3 para a média, 4 para a pequena. */
+function IconeGrelha({ n }: { n: number }) {
+  const t = 16, gap = n > 3 ? 1.5 : 2, l = (t - gap * (n - 1)) / n;
+  return (
+    <svg aria-hidden viewBox={`0 0 ${t} ${t}`} className="relative size-4" fill="currentColor">
+      {Array.from({ length: n * n }, (_, i) => (
+        <rect key={i} x={(i % n) * (l + gap)} y={Math.floor(i / n) * (l + gap)} width={l} height={l} rx={n > 3 ? 0.6 : 1} />
+      ))}
+    </svg>
+  );
+}
 function lerGrelha(): Grelha {
   const n = Number(localStorage.getItem(CHAVE_GRELHA));
   return GRELHAS.includes(n as Grelha) ? (n as Grelha) : 5;
@@ -104,17 +116,15 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
             })}
           </div>
           <FiltroCategoria valor={cat} onChange={setCat} contagens={porCat} />
-          <div className="ms-auto flex items-center gap-2" role="group" aria-label="Artigos por linha">
-            <span className="flex items-center gap-1.5 text-tinta-2"><RiLayoutGridLine aria-hidden className="size-[18px]" />Por linha</span>
-            <div className="relative flex rounded-lg border border-linha-forte p-0.5">
-              {GRELHAS.map((g) => (
-                <button key={g} type="button" aria-pressed={grelha === g} onClick={() => setGrelha(g)} aria-label={`${g} por linha`}
-                  className={cx('num relative h-10 w-10 rounded-md font-semibold transition-colors duration-150', grelha === g ? 'text-papel' : 'text-tinta-2 hover:text-tinta')}>
-                  {grelha === g && <motion.span layoutId="grelha-ativa" className="absolute inset-0 rounded-md bg-tinta" transition={{ duration: 0.28, ease: CURVA }} />}
-                  <span className="relative">{g}</span>
-                </button>
-              ))}
-            </div>
+          <div className="relative ms-auto flex rounded-lg border border-linha-forte p-0.5" role="group" aria-label="Tamanho da grelha">
+            {GRELHAS.map((g) => (
+              <button key={g} type="button" aria-pressed={grelha === g} onClick={() => setGrelha(g)}
+                aria-label={NOME_GRELHA[g]} title={NOME_GRELHA[g]}
+                className={cx('relative grid size-10 place-items-center rounded-md transition-colors duration-150', grelha === g ? 'text-papel' : 'text-tinta-3 hover:text-tinta')}>
+                {grelha === g && <motion.span layoutId="grelha-ativa" className="absolute inset-0 rounded-md bg-tinta" transition={{ duration: 0.28, ease: CURVA }} />}
+                <IconeGrelha n={g - 2} />
+              </button>
+            ))}
           </div>
         </div>
       </div>
