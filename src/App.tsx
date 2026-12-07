@@ -52,7 +52,7 @@ function Conteudo() {
 
       <motion.main key={ecra} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}>
         {ecra === 'stock' && <Stock params={params} avisar={setAviso} />}
-        {ecra === 'resumo' && <Resumo ir={ir} abrirArtigo={(id) => ir('stock', { artigo: id })} />}
+        {ecra === 'resumo' && <Resumo ir={ir} avisar={setAviso} />}
       </motion.main>
 
       {aviso && <Aviso texto={aviso} anular={aviso.startsWith('Dados') ? undefined : anular} fechar={() => setAviso(null)} />}

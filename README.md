@@ -18,10 +18,11 @@ npm run build   # dist/
   mostra com quanto fica); depois, durante uns segundos, «Anular». Sem artigo
   aberto, a montra ocupa o ecrã todo; o que está abaixo do mínimo vê-se no filtro «Em falta».
 - **Resumo**, de cima para baixo: quatro números (o dia — ao domingo, sábado —, 7 e 30 dias, com a
-  tendência face ao período anterior, e o valor em stock); as vendas por mês contra o ano anterior, a toda a
-  largura; os 5 mais vendidos e o que falta ou está em risco (`emRisco`: ainda acima do mínimo, mas ao ritmo
-  dos últimos 30 dias acaba em menos de 14), com «Repor» que abre o artigo já com o tamanho e +1; e, por
-  baixo, o que está parado há mais de 90 dias e as vendas por dia da semana.
+  tendência face ao período anterior, e o valor em stock); o gráfico dos 10 mais vendidos nos últimos 30 dias
+  (contra os 30 anteriores, com a foto e o nome por baixo); o que falta ou está em risco (`emRisco`: ainda
+  acima do mínimo, mas ao ritmo dos últimos 30 dias acaba em menos de 14) e o que está parado há mais de 90
+  dias; e, no fim, as vendas por mês e por dia da semana. Clicar num artigo abre o mesmo painel lateral do
+  Stock ali mesmo (`src/componentes/Painel.tsx`).
 
 O logótipo no topo é provisório: o oficial liga-se em `LOGO_OFICIAL`, em `src/App.tsx`.
 

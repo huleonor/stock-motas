@@ -5,10 +5,11 @@ import {
   RiCalendarLine, RiCalendar2Line, RiHourglassLine, RiStore2Line, RiTrophyLine, type RemixiconComponentType,
 } from '@remixicon/react';
 import { CURVA, useContagem } from '@/componentes/movimento';
-import { emRisco, eur, maisVendidos, periodo, porDiaSemana, porMes, ruturas, stockParado, valorEmStock } from '@/dados/motor';
+import { type Vendido, emRisco, eur, maisVendidos, periodo, porDiaSemana, porMes, ruturas, stockParado, valorEmStock } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
 import { useStock, type Ir } from '@/estado';
-import { Barras, LegendaBarras } from '@/componentes/Barras';
+import { Barras } from '@/componentes/Barras';
+import { PainelLateral, usePainel } from '@/componentes/Painel';
 import { Botao, cx, Foto, nomeCompleto, partes } from '@/componentes/ui';
 
 const DIA = 86400000;
@@ -62,13 +63,13 @@ function Cartao({ titulo, nota, children, acao, icone: I, i = 0, className }: {
 }
 
 /** Uma linha das listas: a foto, o nome e o que se diz dele; clicar abre o artigo. */
-function Linha({ artigo, onClick, inicio, sub, fim, extra }: {
-  artigo: Artigo; onClick: () => void; inicio?: ReactNode; sub?: ReactNode; fim: ReactNode; extra?: ReactNode;
+function Linha({ artigo, onClick, ativo, sub, fim }: {
+  artigo: Artigo; onClick: () => void; ativo: boolean; sub?: ReactNode; fim: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-2">
-      <button type="button" onClick={onClick} className="-mx-2 flex min-w-0 flex-1 items-center gap-4 rounded-xl px-2 py-3 text-start transition-colors hover:bg-fundo">
-        {inicio}
+    <li>
+      <button type="button" onClick={onClick} aria-pressed={ativo}
+        className={cx('-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-4 rounded-xl px-2 py-3 text-start transition-colors', ativo ? 'bg-fundo-2' : 'hover:bg-fundo')}>
         <Foto artigo={artigo} tamanho={64} className="rounded-lg" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px] font-semibold">{nomeCompleto(artigo)}</span>
@@ -76,15 +77,16 @@ function Linha({ artigo, onClick, inicio, sub, fim, extra }: {
         </span>
         <span className="num shrink-0 text-end">{fim}</span>
       </button>
-      {extra}
     </li>
   );
 }
 
 type Atencao = { artigo: Artigo; variante: Variante; estado: 'esgotado' | 'pouco' | 'risco'; dias?: number };
 
-export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) => void }) {
+export function Resumo({ ir, avisar }: { ir: Ir; avisar: (t: string) => void }) {
   const { estado } = useStock();
+  const { aberto, abrir, fechar, cliqueFora } = usePainel();
+  const abrirArtigo = (id: string) => abrir(id);
   const agora = useMemo(() => new Date(), []);
   const r = useMemo(() => {
     let dia = periodo(estado, 1, agora), rotuloDia = 'Hoje';
@@ -104,7 +106,7 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
       semana: periodo(estado, 7, agora),
       mes: periodo(estado, 30, agora),
       valor: valorEmStock(estado),
-      top: maisVendidos(estado, 30, 'un', agora).slice(0, 5),
+      top: maisVendidos(estado, 30, 'un', agora).slice(0, 10),
       faltas, risco, atencao,
       parados: stockParado(estado, 90, agora),
       meses: porMes(estado, agora),
@@ -112,13 +114,14 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
     };
   }, [estado, agora]);
   const valorParado = r.parados.reduce((s, p) => s + p.valor, 0);
-  const topMax = Math.max(1, ...r.top.map((v) => v.un));
   const diaMax = Math.max(1, ...r.semanaDias.map((d) => d.media ?? 0));
   const melhorDia = r.semanaDias.reduce((b, d) => ((d.media ?? 0) > (b.media ?? 0) ? d : b), r.semanaDias[0]);
   const vendidos = (un: number) => `${un} ${un === 1 ? 'artigo vendido' : 'artigos vendidos'}`;
-  const repor = (a: Atencao) => ir('stock', { artigo: a.artigo.id, variante: a.variante.id, acao: 'repor' });
+
+  const ativo = (id: string) => aberto?.id === id;
 
   return (
+    <div className={cx('transition-[padding] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none', aberto && 'lg:pe-[440px]')} onClick={cliqueFora}>
     <div className="mx-auto max-w-[1280px] px-8 pt-8 pb-16">
       <h1 className="text-[32px] font-bold tracking-[-0.02em]">Resumo</h1>
       <p className="mb-7 text-[17px] text-tinta-2">{agora.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })}{agora.getDay() === 0 ? ' · loja fechada' : ''}</p>
@@ -135,39 +138,20 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
           desc={<span>{r.valor.motas} {r.valor.motas === 1 ? 'mota' : 'motas'} · {r.valor.equip} equipamento</span>} />
       </div>
 
-      {/* 2. o gráfico */}
-      <Cartao i={4} className="mt-5" icone={RiBarChartLine} titulo="Vendas por mês" nota="para ver a época alta" acao={<LegendaBarras />}>
-        <Barras meses={r.meses} />
+      {/* 2. o gráfico: os mais vendidos */}
+      <Cartao i={4} className="mt-5" icone={RiTrophyLine} titulo="Mais vendidos" nota="últimos 30 dias, em unidades"
+        acao={<Legenda itens={[['bg-tinta', 'Últimos 30 dias'], ['bg-linha-forte', '30 dias anteriores']]} />}>
+        <GraficoMaisVendidos itens={r.top} abrir={abrirArtigo} ativo={ativo} />
       </Cartao>
 
-      {/* 3. o que vende e o que falta */}
+      {/* 3. o que falta e o que está parado */}
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Cartao i={5} icone={RiTrophyLine} titulo="Mais vendidos" nota="últimos 30 dias">
-          <ol className="divide-y divide-linha">
-            {r.top.map((v, i) => (
-              <Linha key={v.artigo.id} artigo={v.artigo} onClick={() => abrirArtigo(v.artigo.id)}
-                inicio={<span className="num w-6 shrink-0 text-center text-[17px] font-semibold text-tinta-3">{i + 1}</span>}
-                sub={
-                  <span className="mt-1.5 block h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-fundo-2">
-                    <motion.span className="block h-full rounded-full bg-tinta" initial={{ width: 0 }} animate={{ width: `${(v.un / topMax) * 100}%` }}
-                      transition={{ duration: 0.6, ease: CURVA, delay: 0.4 + i * 0.05 }} />
-                  </span>
-                }
-                fim={<>
-                  <span className="block text-[22px] leading-tight font-bold">{v.un} <span className="text-[15px] font-medium text-tinta-2">un.</span></span>
-                  <span className="flex items-center justify-end gap-2 text-[15px] text-tinta-2">{eur(v.eur)}<Tendencia agora={v.un} antes={v.unAnt} /></span>
-                </>} />
-            ))}
-          </ol>
-        </Cartao>
-
-        <Cartao i={6} icone={RiAlertLine} titulo="Falta ou em risco"
-          nota={r.atencao.length ? `${r.faltas.length} abaixo do mínimo · ${r.risco.length} em risco` : undefined}
->
+        <Cartao i={5} icone={RiAlertLine} titulo="Falta ou em risco"
+          nota={r.atencao.length ? `${r.faltas.length} abaixo do mínimo · ${r.risco.length} em risco` : undefined}>
           {r.atencao.length === 0 ? <p className="text-[17px] text-tinta-2">Nada abaixo do mínimo nem a acabar.</p> : (
             <ul className="divide-y divide-linha">
               {r.atencao.map((a) => (
-                <Linha key={a.variante.id} artigo={a.artigo} onClick={() => abrirArtigo(a.artigo.id)}
+                <Linha key={a.variante.id} artigo={a.artigo} ativo={ativo(a.artigo.id)} onClick={() => abrirArtigo(a.artigo.id)}
                   sub={<>{partes(a.variante).tam} · {a.variante.stock} em stock</>}
                   fim={
                     <span className={cx('flex items-center gap-1.5 text-[16px] font-semibold',
@@ -175,8 +159,7 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
                       {a.estado === 'risco' ? <RiHourglassLine aria-hidden className="size-4" /> : <RiAlertLine aria-hidden className="size-4" />}
                       {a.estado === 'esgotado' ? 'Esgotado' : a.estado === 'pouco' ? `Só ${a.variante.stock}` : `Acaba em ~${Math.max(1, Math.round(a.dias ?? 0))} dias`}
                     </span>
-                  }
-                  extra={<Botao onClick={() => repor(a)} aria-label={`Repor ${nomeCompleto(a.artigo)} ${partes(a.variante).tam}`}>Repor</Botao>} />
+                  } />
               ))}
               {r.faltas.length > 0 && (
                 <li className="pt-4">
@@ -188,11 +171,8 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
             </ul>
           )}
         </Cartao>
-      </div>
 
-      {/* 4. o resto */}
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Cartao i={7} icone={RiHourglassLine} titulo="Parado há mais de 90 dias">
+        <Cartao i={6} icone={RiHourglassLine} titulo="Parado há mais de 90 dias">
           {r.parados.length === 0 ? <p className="text-[17px] text-tinta-2">Nada parado.</p> : (<>
             <div>
               <div className="num text-[34px] leading-none font-bold tracking-[-0.02em]">{eur(valorParado)}</div>
@@ -200,7 +180,7 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
             </div>
             <ul className="divide-y divide-linha">
               {r.parados.slice(0, 4).map((p) => (
-                <Linha key={p.variante.id} artigo={p.artigo} onClick={() => abrirArtigo(p.artigo.id)}
+                <Linha key={p.variante.id} artigo={p.artigo} ativo={ativo(p.artigo.id)} onClick={() => abrirArtigo(p.artigo.id)}
                   sub={<>{p.variante.rotulo} · {p.variante.stock} un.</>}
                   fim={<>
                     <span className="block text-[17px] font-semibold">{p.dias} dias</span>
@@ -210,11 +190,19 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
             </ul>
           </>)}
         </Cartao>
+      </div>
 
-        <Cartao i={8} icone={RiStore2Line} titulo="Vendas por dia da semana" nota="média dos últimos 90 dias">
+      {/* 4. o resto: a época e a semana */}
+      <div className="mt-5 grid gap-5 xl:grid-cols-[2fr_1fr]">
+        <Cartao i={7} icone={RiBarChartLine} titulo="Vendas por mês" nota="para ver a época alta"
+          acao={<Legenda itens={[['bg-tinta', 'Últimos 12 meses'], ['bg-linha-forte', 'Ano anterior']]} />}>
+          <Barras meses={r.meses} largura={760} />
+        </Cartao>
+
+        <Cartao i={8} icone={RiStore2Line} titulo="Por dia da semana" nota="média, 90 dias">
           <ul className="flex flex-col gap-3.5">
             {r.semanaDias.map((d, i) => (
-              <li key={d.dia} className="grid grid-cols-[3rem_1fr_6.5rem] items-center gap-4 text-[16px]">
+              <li key={d.dia} className="grid grid-cols-[2.5rem_1fr_5.5rem] items-center gap-3 text-[16px]">
                 <span className={cx('capitalize', d === melhorDia ? 'font-semibold' : 'text-tinta-2')}>{d.dia}</span>
                 <span className="h-3 overflow-hidden rounded-full bg-fundo-2">
                   {d.media != null && (
@@ -222,13 +210,53 @@ export function Resumo({ ir, abrirArtigo }: { ir: Ir; abrirArtigo: (id: string) 
                       initial={{ width: 0 }} animate={{ width: `${(d.media / diaMax) * 100}%` }} transition={{ duration: 0.6, ease: CURVA, delay: 0.5 + i * 0.05 }} />
                   )}
                 </span>
-                <span className="num text-end text-tinta-2">{d.media == null ? '—' : eur(d.media)}</span>
+                <span className="num text-end text-tinta-2">{d.media == null ? 'fechado' : eur(d.media)}</span>
               </li>
             ))}
           </ul>
-          <p className="text-[15px] text-tinta-2">Domingo a loja está fechada.</p>
         </Cartao>
       </div>
     </div>
+    <PainelLateral aberto={aberto} fechar={fechar} avisar={avisar} />
+    </div>
+  );
+}
+
+function Legenda({ itens }: { itens: [string, string][] }) {
+  return (
+    <span className="flex gap-5 text-[15px] text-tinta-2">
+      {itens.map(([cor, txt]) => <span key={txt} className="inline-flex items-center gap-2"><span aria-hidden className={cx('size-3 rounded-sm', cor)} />{txt}</span>)}
+    </span>
+  );
+}
+
+/** Os mais vendidos em colunas: a barra escura são os últimos 30 dias, a clara os 30 anteriores; por baixo, a foto e o nome. Clicar abre o artigo. */
+function GraficoMaisVendidos({ itens, abrir, ativo }: { itens: Vendido[]; abrir: (id: string) => void; ativo: (id: string) => boolean }) {
+  const max = Math.max(1, ...itens.flatMap((v) => [v.un, v.unAnt]));
+  const ALT = 200;
+  if (itens.length === 0) return <p className="text-[17px] text-tinta-2">Sem vendas nos últimos 30 dias.</p>;
+  return (
+    <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }}>
+      {itens.map((v, i) => (
+        <li key={v.artigo.id}>
+          <button type="button" onClick={() => abrir(v.artigo.id)} aria-pressed={ativo(v.artigo.id)}
+            title={`${nomeCompleto(v.artigo)}: ${v.un} un. (${eur(v.eur)}); nos 30 dias anteriores ${v.unAnt} un.`}
+            className={cx('group flex w-full flex-col items-center gap-3 rounded-xl px-1.5 pt-2 pb-3 transition-colors', ativo(v.artigo.id) ? 'bg-fundo-2' : 'hover:bg-fundo')}>
+            <span className="flex items-end gap-1" style={{ height: ALT + 30 }}>
+              <motion.span className="block w-3 rounded-t-[3px] bg-linha-forte" initial={{ height: 0 }} animate={{ height: (v.unAnt / max) * ALT }}
+                transition={{ duration: 0.5, ease: CURVA, delay: 0.25 + i * 0.04 }} />
+              <span className="flex flex-col items-center">
+                <span className="num mb-1.5 text-[20px] leading-none font-bold">{v.un}</span>
+                <motion.span className="block w-6 rounded-t-[3px] bg-tinta group-hover:opacity-80" initial={{ height: 0 }} animate={{ height: Math.max(2, (v.un / max) * ALT) }}
+                  transition={{ duration: 0.5, ease: CURVA, delay: 0.3 + i * 0.04 }} />
+              </span>
+            </span>
+            <span className="h-px w-full bg-linha-forte" aria-hidden />
+            <Foto artigo={v.artigo} tamanho={56} className="rounded-lg" />
+            <span className="line-clamp-2 text-center text-[15px] leading-snug font-medium">{nomeCompleto(v.artigo)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
   );
 }

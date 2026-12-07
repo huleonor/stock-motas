@@ -4,19 +4,9 @@ import { eur, type Mes } from '@/dados/motor';
 
 const milEur = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString('pt-PT', { maximumFractionDigits: v >= 10000 ? 0 : 1 })} mil €` : eur(v));
 
-/** A legenda vai no cabeçalho do cartão que leva o gráfico. */
-export function LegendaBarras() {
-  return (
-    <span className="flex gap-5 text-[15px] text-tinta-2">
-      <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-tinta" />Últimos 12 meses</span>
-      <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-linha-forte" />Ano anterior</span>
-    </span>
-  );
-}
-
 /** Vendas por mês: barra escura deste ano, cinzenta clara do ano anterior. SVG próprio, a toda a largura. */
-export function Barras({ meses }: { meses: Mes[] }) {
-  const W = 1100, H = 300, base = H - 36, topo = 34;
+export function Barras({ meses, largura = 1100 }: { meses: Mes[]; largura?: number }) {
+  const W = largura, H = 300, base = H - 36, topo = 34;
   const [sobre, setSobre] = useState<number | null>(null);
   const max = Math.max(...meses.flatMap((m) => [m.atual, m.anterior]), 1);
   const passo = W / meses.length, larg = Math.min(26, passo / 3.4);

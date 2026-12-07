@@ -8,4 +8,5 @@ dar por fechado. Português de Portugal na interface. Dados de demonstração: n
   o aviso). Um ecrã novo usa estas peças e os tokens de `src/index.css`, nunca cores soltas.
 - Um ecrã só para o trabalho do balcão: o Stock (`Montra` à esquerda, `Detalhe` à direita, que só aparece com um artigo aberto e fecha com a seta », Esc ou um clique fora). Vender e repor
   fazem-se no artigo aberto (o painel entra pela direita e a montra estreita sem mudar de colunas); não há ecrãs à parte para vender ou receber.
+- O painel do artigo (`Painel.tsx`: `usePainel` + `PainelLateral`) serve o Stock e o Resumo: no Resumo, clicar num artigo abre-o ali, sem mudar de ecrã.
 - O logótipo oficial liga-se em `LOGO_OFICIAL`, em `src/App.tsx` (o ficheiro vai para `public/`).
