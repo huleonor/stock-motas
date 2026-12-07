@@ -5,7 +5,7 @@ Uma ferramenta de balcão: branca, sóbria, de leitura imediata. O foco é o **s
 ## Regras
 - **Dois separadores** no topo: Stock e Resumo. Nada de atalhos escondidos.
 - **Um ecrã só**: a montra com fotos à esquerda, do que tem menos stock para o que tem mais, com o número em
-  stock em destaque e sem preço (o preço vê-se no artigo, a pedido); o artigo abre-se à direita, onde se escolhe o tamanho e se regista
+  stock em destaque e sem preço (o preço de venda está sempre à vista no artigo); o artigo abre-se à direita, onde se escolhe o tamanho (a cor numa mota nova, o quadro numa usada) e só então aparece o − / + para registar
   **uma venda ou uma reposição**, um artigo de cada vez. Depois de registar, uma faixa em baixo com
   **Anular**.
 - **Linhas, não cartões.** Fundo papel, separadores de 1px (`linha`), cantos de 8px. Sombra só no que flutua

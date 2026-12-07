@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiArrowDownLine, RiArrowUpLine, RiArrowDownSLine, RiArrowRightDoubleLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
+import { RiArrowDownLine, RiArrowUpLine, RiArrowDownSLine, RiArrowRightDoubleLine, RiEditLine, RiHistoryLine } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
 import { eur, stockTotal } from '@/dados/motor';
 import type { Artigo } from '@/dados/tipos';
@@ -50,7 +50,6 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
   const [delta, setDelta] = useState(acaoInicial === 'repor' && varianteInicial ? 1 : 0);
   const [ultima, setUltima] = useState<Acao>('venda'); // o último registo, para o tamanho piscar na cor certa
   const [verMovs, setVerMovs] = useState(false);
-  const [verPreco, setVerPreco] = useState(false);
   const [feito, setFeito] = useState(0); // cada registo faz o tamanho e o número reagirem
   const v = a.variantes.find((x) => x.id === varId);
   const mota = a.tipo !== 'equip';
@@ -72,9 +71,11 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
     setDelta(0);
     setFeito((x) => x + 1);
   };
-  const quem = mota ? 'unidade' : tam;
-  const rotuloFinal = !v ? (mota ? 'Escolhe a unidade' : 'Escolhe um tamanho')
-    : delta < 0 ? `Vender ${-delta} × ${quem}` : delta > 0 ? `Repor ${delta} × ${quem}` : 'Usa − ou +';
+  // o que se escolhe: a cor de uma mota nova, o quadro de uma usada, o tamanho do equipamento
+  const um = a.variantes.length === 1;
+  const escolha = a.tipo === 'nova' ? (um ? 'Cor' : 'Cores') : a.tipo === 'usada' ? 'Quadro' : (um ? 'Tamanho' : 'Tamanhos');
+  const quem = a.tipo === 'usada' ? 'unidade' : tam;
+  const rotuloFinal = delta < 0 ? `Vender ${-delta} × ${quem}` : delta > 0 ? `Repor ${delta} × ${quem}` : 'Usa − ou +';
 
   return (
     <div className="flex flex-col">
@@ -92,19 +93,11 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
             <span className="text-tinta-2">em stock</span>
           </p>
         </div>
-        <button type="button" aria-expanded={verPreco} onClick={() => setVerPreco((x) => !x)}
-          className="-ms-2 mt-1 inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm text-tinta-2 transition-colors hover:bg-fundo-2 hover:text-tinta">
-          <RiPriceTag3Line aria-hidden className="size-4" />
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={verPreco ? 'p' : 'v'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16, ease: CURVA }}>
-              {verPreco ? <span className="num">{eur(a.preco)} · custo {eur(a.custo)} · {a.fornecedor}</span> : 'Ver preço'}
-            </motion.span>
-          </AnimatePresence>
-        </button>
+        <p className="num mt-2 text-[22px] font-semibold tracking-[-0.01em]">{eur(a.preco)}</p>
       </header>
 
       <section className="px-6 pt-5">
-        <h3 className="mb-2 font-semibold">{mota ? 'Unidades' : 'Tamanhos'}</h3>
+        <h3 className="mb-2 font-semibold">{escolha}</h3>
         <ul className={cx('grid gap-2', mota ? 'grid-cols-1' : 'grid-cols-3')}>
           {a.variantes.map((x, i) => {
             const { tam: t, resto } = partes(x);
@@ -140,7 +133,12 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
         </ul>
       </section>
 
-      <section className="mx-6 mt-6 flex flex-col gap-3 rounded-xl border border-linha-forte bg-papel p-4" aria-label="Registar">
+      {/* gerir o stock só aparece depois de escolher a cor, o quadro ou o tamanho */}
+      <AnimatePresence initial={false}>
+      {v && (
+      <motion.section key="registar" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+        transition={{ duration: 0.24, ease: CURVA }} className="overflow-hidden" aria-label="Registar">
+      <div className="mx-6 mt-6 flex flex-col gap-3 rounded-xl border border-linha-forte bg-papel p-4">
         <div className={cx('flex h-14 items-stretch overflow-hidden rounded-lg border border-linha-forte bg-papel', !v && 'opacity-60')}>
           <button type="button" onClick={() => mudar(-1)} disabled={!v || v.stock + delta <= 0} aria-label="Menos um (vender)"
             className="w-16 shrink-0 text-2xl text-tinta transition-colors hover:bg-fundo active:bg-fundo-2 disabled:cursor-not-allowed disabled:text-tinta-3 disabled:hover:bg-transparent">−</button>
@@ -166,7 +164,10 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
             </motion.span>
           </AnimatePresence>
         </Botao>
-      </section>
+      </div>
+      </motion.section>
+      )}
+      </AnimatePresence>
 
 
       <section className="px-6 pt-6">
