@@ -183,18 +183,18 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
         aberto ? 'border-tinta ring-1 ring-tinta' : 'border-linha hover:border-linha-forte hover:shadow-[0_14px_30px_-18px_rgb(27_26_24/0.4)]')}>
       <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-fundo-2">
         <img src={a.foto} alt="" className={cx('size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.05]', total === 0 && 'opacity-50 grayscale')} />
+        {falta.length > 0 && total > 0 && (
+          <span className="absolute start-2 top-2 flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-md bg-papel/95 px-2 py-1 text-[13px] font-semibold text-falta shadow-[0_2px_8px_-2px_rgb(27_26_24/0.25)]">
+            <RiAlertLine aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">{mota ? `Falta ${falta.length === 1 ? partes(falta[0]).tam : `${falta.length} cores`}` : `Falta ${falta.map((v) => partes(v).tam).join(', ')}`}</span>
+          </span>
+        )}
       </span>
       <span className="flex flex-1 flex-col gap-1 px-1.5 pb-1.5">
         <span className="flex items-baseline gap-1.5">
           <NumeroStock valor={total} className={cx('text-[28px] leading-none font-bold tracking-[-0.02em]', total === 0 && 'text-falta')} />
           <span className={cx('text-sm', total === 0 ? 'font-medium text-falta' : 'text-tinta-2')}>{total === 0 ? 'esgotado' : 'em stock'}</span>
         </span>
-        {falta.length > 0 && total > 0 && (
-          <span className="flex items-center gap-1 truncate text-sm font-medium text-falta">
-            <RiAlertLine aria-hidden className="size-3.5 shrink-0" />
-            <span className="truncate">{mota ? `Falta ${falta.length === 1 ? partes(falta[0]).tam : `${falta.length} cores`}` : `Falta ${falta.map((v) => partes(v).tam).join(', ')}`}</span>
-          </span>
-        )}
         <span className="mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold">{nomeCompleto(a)}</span>
       </span>
     </motion.button>

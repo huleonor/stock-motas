@@ -13,7 +13,7 @@ export function Stock({ params, avisar }: { params: URLSearchParams; avisar: (t:
   // vindo do Resumo: um artigo, ou o filtro «Em falta»
   useEffect(() => {
     const id = params.get('artigo');
-    if (id) abrir(id);
+    if (id) abrir(id, params.get('variante') ?? undefined, (params.get('acao') as Acao | null) ?? undefined);
   }, [params, abrir]);
   // fechar o painel: a seta », Esc, ou um clique num sítio vazio da montra (fora das fotos, da procura e dos filtros)
   useEffect(() => {

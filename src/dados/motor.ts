@@ -63,6 +63,30 @@ export function ruturas(estado: Estado): Rutura[] {
   return out.sort((x, y) => x.variante.stock - y.variante.stock || y.falta - x.falta);
 }
 
+export interface Risco { artigo: Artigo; variante: Variante; diasCobertura: number }
+
+/**
+ * Em risco de rutura: ainda não estão abaixo do mínimo, mas ao ritmo de venda dos últimos `dias`
+ * o stock acaba em menos de `horizonte` dias. Sem vendas não há ritmo, e não entra.
+ */
+export function emRisco(estado: Estado, agora = new Date(), dias = 30, horizonte = 14): Risco[] {
+  const fim = agora.getTime(), ini = fim - dias * DIA;
+  const vendido = new Map<string, number>();
+  for (const m of estado.movimentos) {
+    if (m.tipo !== 'venda') continue;
+    const t = +new Date(m.data);
+    if (t >= ini && t < fim) vendido.set(m.varianteId, (vendido.get(m.varianteId) ?? 0) - m.qtd);
+  }
+  const out: Risco[] = [];
+  for (const a of estado.artigos) for (const v of a.variantes) {
+    const un = vendido.get(v.id) ?? 0;
+    if (un <= 0 || v.stock === 0 || v.stock < v.minimo) continue;
+    const diasCobertura = v.stock / (un / dias);
+    if (diasCobertura < horizonte) out.push({ artigo: a, variante: v, diasCobertura });
+  }
+  return out.sort((x, y) => x.diasCobertura - y.diasCobertura);
+}
+
 function vendasEntre(estado: Estado, desde: number, ate: number) {
   return estado.movimentos.filter((m) => m.tipo === 'venda' && +new Date(m.data) >= desde && +new Date(m.data) < ate);
 }

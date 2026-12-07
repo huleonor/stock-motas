@@ -14,6 +14,11 @@ Uma ferramenta de balcão: branca, sóbria, de leitura imediata. O foco é o **s
   `falta` (vermelho, esgotado ou abaixo do mínimo), `pouco` (âmbar, poucos ou parado), `entrou` (verde, nos
   movimentos). Os botões principais são tinta cheia.
 - **Letra Manrope** (SIL OFL, em `src/assets/fonts/`), 15px no mínimo, números tabulares (`.num`); Geist Mono só em referências. Artigos em cartões (borda, 4 por linha no ecrã largo).
+- **Números do Resumo à maneira do «stat»** (ideia do daisyUI, desenhada com os nossos tokens, sem a
+  biblioteca): cartão com título e ícone à direita, valor a 40px, e por baixo a descrição com a tendência
+  só em seta e percentagem (verde a subir, vermelho a descer; sem período anterior, nada). Os blocos do
+  Resumo são cartões como os da montra; fotos das listas a 64px.
+- **Marca no canto da foto** (ideia do «indicator»): «Falta XXL» sobre a foto do cartão da montra.
 - **Alvos de 44px** no mínimo: pode ser ecrã tátil.
 - O estado diz-se em palavras («Esgotado», «Em falta», «Parado há 142 dias»), com cor só quando há problema.
 - **Ícones com palavra**: Remix a 18px na interface; as categorias de equipamento (capacete, casaco, luva,

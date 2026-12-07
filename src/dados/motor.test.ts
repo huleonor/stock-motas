@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gerarEstado } from './catalogo';
-import { aplicarContagem, maisVendidos, movimentar, porMes, procurar, ruturas, stockParado } from './motor';
+import { aplicarContagem, emRisco, maisVendidos, movimentar, porMes, procurar, ruturas, stockParado } from './motor';
 
 const HOJE = new Date('2026-12-06T12:00:00');
 const base = () => gerarEstado(HOJE);
@@ -88,5 +88,17 @@ describe('anular', () => {
     const depois = movimentar(antes, 'venda', [{ artigoId: a.id, varianteId: v.id, qtd: 1 }], HOJE);
     expect(depois).not.toBe(antes);
     expect(JSON.stringify(antes)).toBe(copia);
+  });
+  it('em risco: vende depressa e ainda não está em rutura; sem vendas não entra', () => {
+    const e = base();
+    const { a, v } = variante(e, 'Capacete i71', 'L · Preto mate');
+    const semVendas = { ...e, movimentos: e.movimentos.filter((m) => m.varianteId !== v.id) };
+    expect(emRisco(semVendas, HOJE).some((r) => r.variante.id === v.id)).toBe(false);
+    const dia = (n: number) => new Date(HOJE.getTime() - n * 86400000).toISOString();
+    const rapido = { ...semVendas, movimentos: [...semVendas.movimentos, ...[1, 2, 3, 5, 7, 9, 11, 14, 17, 20, 23, 26].map((n, i) => ({ id: `t${i}`, data: dia(n), tipo: 'venda' as const, artigoId: a.id, varianteId: v.id, qtd: -1, preco: a.preco }))] };
+    const r = emRisco(rapido, HOJE).find((x) => x.variante.id === v.id);
+    expect(v.stock).toBeGreaterThanOrEqual(v.minimo);
+    expect(r?.diasCobertura).toBeCloseTo(v.stock / (12 / 30));
+    for (const x of emRisco(e, HOJE)) expect(ruturas(e).some((f) => f.variante.id === x.variante.id)).toBe(false);
   });
 });
