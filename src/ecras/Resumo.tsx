@@ -121,7 +121,7 @@ export function Resumo({ ir, avisar }: { ir: Ir; avisar: (t: string) => void }) 
   const ativo = (id: string) => aberto?.id === id;
 
   return (
-    <div className={cx('transition-[padding] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none', aberto && 'lg:pe-[440px]')} onClick={cliqueFora}>
+    <div onClick={cliqueFora}>
     <div className="mx-auto max-w-[1280px] px-8 pt-8 pb-16">
       <h1 className="text-[32px] font-bold tracking-[-0.02em]">Resumo</h1>
       <p className="mb-7 text-[17px] text-tinta-2">{agora.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })}{agora.getDay() === 0 ? ' · loja fechada' : ''}</p>
