@@ -1,89 +1,47 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RiAlertLine, RiArrowDownLine, RiArrowUpLine, RiCheckboxCircleLine, RiArrowDownSLine, RiArrowLeftDoubleLine, RiArrowRightDoubleLine, RiArrowRightSLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
+import { RiArrowDownLine, RiArrowUpLine, RiArrowDownSLine, RiArrowRightDoubleLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
-import { eur, ruturas, stockTotal } from '@/dados/motor';
+import { eur, stockTotal } from '@/dados/motor';
 import type { Artigo, Variante } from '@/dados/tipos';
 import { useStock } from '@/estado';
 import type { Acao } from './Montra';
-import { Botao, cx, Foto, nomeCompleto, partes } from './ui';
+import { Botao, cx, nomeCompleto, partes } from './ui';
 
 const TIPO_MOV = { venda: ['Venda', RiArrowDownLine], entrada: ['Reposição', RiArrowUpLine], ajuste: ['Correção', RiEditLine] } as const;
 
-/** O painel da direita do Stock: o artigo aberto, ou, sem nenhum, o que precisa de atenção. */
-/** A seta que esconde e mostra o painel da direita: no mesmo sítio, aberto ou fechado. */
-export function BotaoPainel({ aberto, onClick }: { aberto: boolean; onClick: () => void }) {
-  const I = aberto ? RiArrowRightDoubleLine : RiArrowLeftDoubleLine;
-  return (
-    <button type="button" onClick={onClick} aria-expanded={aberto} aria-label={aberto ? 'Esconder o painel' : 'Mostrar o painel'} title={aberto ? 'Esconder o painel' : 'Mostrar o painel'}
-      className="group grid size-10 place-items-center rounded-md text-tinta-3 transition-colors hover:bg-fundo-2 hover:text-tinta">
-      <I aria-hidden className={cx('size-5 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)]', aberto ? 'group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5')} />
-    </button>
-  );
-}
-
-export function Detalhe({ id, varianteInicial, acaoInicial, fechar, onAbrir, avisar, esconder }: {
-  id: string | null; varianteInicial?: string; acaoInicial?: Acao; esconder: () => void;
-  fechar: () => void; onAbrir: (id: string, varianteId?: string, acao?: Acao) => void; avisar: (t: string) => void;
+/** O painel da direita do Stock: só existe com um artigo aberto (vender, repor, corrigir). A seta » fecha-o. */
+export function Detalhe({ id, varianteInicial, acaoInicial, fechar, avisar }: {
+  id: string; varianteInicial?: string; acaoInicial?: Acao; fechar: () => void; avisar: (t: string) => void;
 }) {
   const { estado } = useStock();
   const a = estado.artigos.find((x) => x.id === id);
+  if (!a) return null;
   return (
-    <aside aria-label={a ? `Artigo: ${nomeCompleto(a)}` : 'O que precisa de atenção'}
+    <aside aria-label={`Artigo: ${nomeCompleto(a)}`}
       className="min-w-0 border-s border-linha bg-fundo lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto">
-      <div className="px-2 pt-3"><BotaoPainel aberto onClick={esconder} /></div>
+      <div className="px-2 pt-3">
+        <button type="button" onClick={fechar} aria-label="Fechar o artigo" title="Fechar (Esc)"
+          className="group grid size-10 place-items-center rounded-md text-tinta-3 transition-colors hover:bg-fundo-2 hover:text-tinta">
+          <RiArrowRightDoubleLine aria-hidden className="size-5 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover:translate-x-0.5" />
+        </button>
+      </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={a ? `${a.id}:${varianteInicial ?? ''}:${acaoInicial ?? ''}` : 'atencao'}
+          key={`${a.id}:${varianteInicial ?? ''}:${acaoInicial ?? ''}`}
           initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0, transition: { duration: 0.26, ease: CURVA } }}
           exit={{ opacity: 0, x: -8, transition: { duration: 0.12, ease: [0.3, 0, 1, 1] } }}
         >
-          {a
-            ? <Artigo a={a} varianteInicial={varianteInicial} acaoInicial={acaoInicial} fechar={fechar} avisar={avisar} />
-            : <Atencao onAbrir={onAbrir} />}
+          <Artigo a={a} varianteInicial={varianteInicial} acaoInicial={acaoInicial} avisar={avisar} />
         </motion.div>
       </AnimatePresence>
     </aside>
   );
 }
 
-function Atencao({ onAbrir }: { onAbrir: (id: string, varianteId?: string, acao?: Acao) => void }) {
-  const { estado } = useStock();
-  const faltas = useMemo(() => ruturas(estado), [estado]);
-  return (
-    <div className="px-6 pt-2 pb-6">
-      <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.01em]">
-        {faltas.length ? <RiAlertLine aria-hidden className="size-5 text-falta" /> : <RiCheckboxCircleLine aria-hidden className="size-5 text-entrou" />}
-        O que precisa de atenção
-      </h2>
-      <p className="mt-1 text-tinta-2">
-        {faltas.length ? `${faltas.length} tamanhos abaixo do mínimo. Toca num para o repor.` : 'Nada abaixo do mínimo.'} Para vender, toca num artigo à esquerda.
-      </p>
-      {faltas.length > 0 && (
-        <ul className="mt-4 divide-y divide-linha border-y border-linha bg-papel">
-          {faltas.map((f, i) => (
-            <motion.li key={f.variante.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.24, ease: CURVA, delay: Math.min(i * 0.03, 0.3) }}>
-              <button type="button" onClick={() => onAbrir(f.artigo.id, f.variante.id, 'repor')} className="group flex w-full items-center gap-3 px-3 py-2.5 text-start transition-colors hover:bg-fundo">
-                <Foto artigo={f.artigo} tamanho={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{nomeCompleto(f.artigo)}</span>
-                  <span className="block truncate text-sm text-tinta-2">{partes(f.variante).tam} · mín. {f.variante.minimo}</span>
-                </span>
-                <span className={cx('num font-semibold', f.variante.stock === 0 ? 'text-falta' : 'text-pouco')}>{f.variante.stock}</span>
-                <RiArrowUpLine aria-label="Repor" className="size-[18px] text-tinta-3 transition-transform group-hover:-translate-y-0.5 group-hover:text-tinta" />
-              </button>
-            </motion.li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
-  a: Artigo; varianteInicial?: string; acaoInicial?: Acao; fechar: () => void; avisar: (t: string) => void;
+function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
+  a: Artigo; varianteInicial?: string; acaoInicial?: Acao; avisar: (t: string) => void;
 }) {
   const { estado, vender, receber } = useStock();
   const unica = a.variantes.length === 1 ? a.variantes[0].id : undefined;
@@ -123,9 +81,6 @@ function Artigo({ a, varianteInicial, acaoInicial, fechar, avisar }: {
       <header className="px-6 pt-2">
         <div className="relative">
           <img src={a.foto} alt="" className={cx('aspect-[4/3] w-full rounded-xl bg-fundo-2 object-cover', stockTotal(a) === 0 && 'opacity-60 grayscale')} />
-          <button type="button" onClick={fechar} aria-label="Fechar artigo" title="Fechar (Esc)" className="group absolute end-2 top-2 grid size-10 place-items-center rounded-full bg-papel/75 text-tinta backdrop-blur-sm transition-colors hover:bg-papel">
-            <RiArrowRightSLine aria-hidden className="size-6 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-hover:translate-x-0.5" />
-          </button>
         </div>
         <div className="mt-4 flex items-start justify-between gap-4">
           <div className="min-w-0">

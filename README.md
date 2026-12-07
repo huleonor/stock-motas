@@ -14,9 +14,9 @@ npm run build   # dist/
 
 - **Stock** (o ecrã inicial): procura, filtros (Tudo, Em falta, Parado há +90
   dias), categorias, e as fotos dos artigos do que tem menos stock para o que tem mais. Tocar num artigo
-  abre-o à direita: os tamanhos com o stock de cada um, e **Registar venda** ou **Repor stock** com a
-  quantidade; depois, durante uns segundos, «Anular». Também aí se **corrige** uma contagem. Sem artigo
-  aberto, a direita mostra o que precisa de atenção (os tamanhos abaixo do mínimo).
+  abre-o à direita: os tamanhos com o stock de cada um, e o contador − / + (− vende, + repõe,
+  mostra com quanto fica); depois, durante uns segundos, «Anular». Também aí se **corrige** uma contagem. Sem artigo
+  aberto, a montra ocupa o ecrã todo; o que está abaixo do mínimo vê-se no filtro «Em falta».
 - **Resumo**: o dia (ao domingo, sábado), 7 e 30 dias; os 5 mais vendidos; o que falta; as vendas por mês
   contra o ano anterior; e o que está parado há mais de 90 dias, com o valor empatado.
 
