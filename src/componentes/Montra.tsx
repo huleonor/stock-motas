@@ -96,7 +96,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
           Nada encontrado{q ? ` para «${q}»` : ''}. Experimenta outra palavra ou volta a «Tudo».
         </motion.p>
       ) : (
-        <ul key={vista} className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-x-4 gap-y-6">
+        <ul key={vista} className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
           {lista.map((a, i) => (
             <motion.li
               key={a.id}
@@ -104,6 +104,7 @@ export function Montra({ aberto, onAbrir, filtroInicial }: {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: CURVA, delay: Math.min(i * 0.025, 0.3), layout: { duration: 0.45, ease: CURVA } }}
+              className="h-full"
             >
               <Mosaico artigo={a} aberto={aberto === a.id} onClick={() => onAbrir(a.id)} />
             </motion.li>
@@ -178,14 +179,14 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
   return (
     <motion.button type="button" onClick={onClick} aria-pressed={aberto}
       whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} transition={{ duration: 0.18, ease: CURVA }}
-      className={cx('group flex w-full flex-col gap-2.5 rounded-xl p-1.5 text-start transition-[background-color,box-shadow] duration-200',
-        aberto ? 'bg-fundo ring-2 ring-tinta' : 'hover:bg-fundo hover:shadow-[0_10px_24px_-14px_rgb(27_26_24/0.35)]')}>
-      <span className="relative block aspect-square w-full overflow-hidden rounded-lg bg-fundo-2">
+      className={cx('group flex h-full w-full flex-col gap-3 rounded-2xl border bg-papel p-2.5 text-start transition-[border-color,box-shadow] duration-200',
+        aberto ? 'border-tinta ring-1 ring-tinta' : 'border-linha hover:border-linha-forte hover:shadow-[0_14px_30px_-18px_rgb(27_26_24/0.4)]')}>
+      <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-fundo-2">
         <img src={a.foto} alt="" className={cx('size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.05]', total === 0 && 'opacity-50 grayscale')} />
       </span>
-      <span className="flex flex-col gap-0.5 px-1 pb-1">
+      <span className="flex flex-1 flex-col gap-1 px-1.5 pb-1.5">
         <span className="flex items-baseline gap-1.5">
-          <NumeroStock valor={total} className={cx('text-2xl leading-none font-semibold tracking-[-0.02em]', total === 0 && 'text-falta')} />
+          <NumeroStock valor={total} className={cx('text-[28px] leading-none font-bold tracking-[-0.02em]', total === 0 && 'text-falta')} />
           <span className={cx('text-sm', total === 0 ? 'font-medium text-falta' : 'text-tinta-2')}>{total === 0 ? 'esgotado' : 'em stock'}</span>
         </span>
         {falta.length > 0 && total > 0 && (
@@ -194,7 +195,7 @@ function Mosaico({ artigo: a, aberto, onClick }: { artigo: Artigo; aberto: boole
             <span className="truncate">{mota ? `Falta ${falta.length === 1 ? partes(falta[0]).tam : `${falta.length} cores`}` : `Falta ${falta.map((v) => partes(v).tam).join(', ')}`}</span>
           </span>
         )}
-        <span className="mt-1 line-clamp-2 leading-snug font-medium">{nomeCompleto(a)}</span>
+        <span className="mt-1.5 line-clamp-2 text-[16px] leading-snug font-semibold">{nomeCompleto(a)}</span>
       </span>
     </motion.button>
   );

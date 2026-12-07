@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { RiArrowDownLine, RiArrowUpLine, RiArrowDownSLine, RiArrowRightDoubleLine, RiEditLine, RiHistoryLine, RiPriceTag3Line } from '@remixicon/react';
 import { CURVA, NumeroStock } from './movimento';
 import { eur, stockTotal } from '@/dados/motor';
-import type { Artigo, Variante } from '@/dados/tipos';
+import type { Artigo } from '@/dados/tipos';
 import { useStock } from '@/estado';
 import type { Acao } from './Montra';
 import { Botao, cx, nomeCompleto, partes } from './ui';
@@ -19,7 +19,7 @@ export function Detalhe({ id, varianteInicial, acaoInicial, fechar, avisar }: {
   if (!a) return null;
   return (
     <aside aria-label={`Artigo: ${nomeCompleto(a)}`}
-      className="min-w-0 border-s border-linha bg-fundo lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto">
+      className="h-full overflow-y-auto border-s border-linha bg-fundo">
       <div className="px-2 pt-3">
         <button type="button" onClick={fechar} aria-label="Fechar o artigo" title="Fechar (Esc)"
           className="group grid size-10 place-items-center rounded-md text-tinta-3 transition-colors hover:bg-fundo-2 hover:text-tinta">
@@ -168,7 +168,6 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
         </Botao>
       </section>
 
-      {v && <Corrigir key={v.id} a={a} v={v} avisar={avisar} />}
 
       <section className="px-6 pt-6">
         <button type="button" aria-expanded={verMovs} onClick={() => setVerMovs((x) => !x)}
@@ -203,34 +202,5 @@ function Artigo({ a, varianteInicial, acaoInicial, avisar }: {
       </section>
       <div className="pb-8" />
     </div>
-  );
-}
-
-function Corrigir({ a, v, avisar }: { a: Artigo; v: Variante; avisar: (t: string) => void }) {
-  const { contar } = useStock();
-  const [aberto, setAberto] = useState(false);
-  const [n, setN] = useState(v.stock);
-  const t = partes(v).tam;
-  if (!aberto) {
-    return (
-      <p className="px-6 pt-3 text-sm text-tinta-2">
-        A prateleira não bate certo?{' '}
-        <button type="button" onClick={() => { setN(v.stock); setAberto(true); }} className="inline-flex h-9 items-center gap-1 rounded-md px-1 font-medium text-tinta underline underline-offset-4"><RiEditLine aria-hidden className="size-4" />Corrigir a contagem de {a.tipo === 'equip' ? t : 'esta unidade'}</button>
-      </p>
-    );
-  }
-  return (
-    <motion.form initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: CURVA }} className="mx-6 mt-3 flex items-center gap-2" onSubmit={(e) => {
-      e.preventDefault();
-      if (n !== v.stock) { contar({ [v.id]: n }); avisar(`${nomeCompleto(a)}, ${t}: contagem corrigida de ${v.stock} para ${n}`); }
-      setAberto(false);
-    }}>
-      <label htmlFor={`c-${v.id}`} className="text-tinta-2">Contei</label>
-      <input id={`c-${v.id}`} type="number" inputMode="numeric" min={0} autoFocus value={n} onFocus={(e) => e.target.select()}
-        onChange={(e) => { const x = parseInt(e.target.value, 10); setN(Number.isFinite(x) && x >= 0 ? x : 0); }}
-        className="num h-11 w-20 rounded-md border border-tinta bg-papel text-center font-medium outline-none" />
-      <Botao tipo="principal" type="submit">Gravar</Botao>
-      <Botao tipo="simples" onClick={() => setAberto(false)}>Cancelar</Botao>
-    </motion.form>
   );
 }
