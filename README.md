@@ -3,6 +3,9 @@
 Uma aplicação só de front (Vite + React + TypeScript + Tailwind v4), branca e simples, centrada no stock.
 O desenho está em `DESIGN.md`.
 
+A página: https://huleonor.github.io/stock-motas/ — publicada pelo GitHub Pages a cada push
+(`.github/workflows/pages.yml`: testes, build e deploy).
+
 ```bash
 npm install
 npm run dev     # http://localhost:5173
